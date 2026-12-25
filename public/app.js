@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { firebaseConfig } from './firebase-config.js';
+import { watchPrice } from './live-price.js';
 import { openMarket } from './market-store.js';
 import { TOOLS, createToolRunner } from './market-tools.js';
 
@@ -18,10 +19,12 @@ const $ = (id) => document.getElementById(id);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const market = openMarket(app);
-const runTool = createToolRunner(market);
+const runTool = createToolRunner(market, () => livePrice);
 
 let history = [];
 let controller = null;
+let livePrice = null;
+let stopPrice = null;
 
 function resetChat() {
   controller?.abort();
@@ -36,20 +39,31 @@ onAuthStateChanged(auth, (user) => {
   $('login').hidden = !!user;
   $('chat').hidden = !user;
   (user ? $('input') : $('email')).focus();
+  stopPrice?.();
+  stopPrice = user ? watchPrice(showPrice) : null;
   if (user) updateMarket();
 });
 
 async function updateMarket() {
-  const status = $('market-status');
-  status.textContent = 'Đang cập nhật XAUUSDT…';
+  $('sync-status').textContent = 'Đang cập nhật nến…';
   try {
-    const { ticker, time } = await market.refresh();
-    status.textContent = `XAUUSDT ${ticker.lastPrice} (${new Date(time).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })})`;
+    await market.refresh();
+    $('sync-status').textContent = '';
   } catch (err) {
     // Lỗi dữ liệu không được chặn chat.
     console.error(err);
-    status.textContent = 'Chưa cập nhật được dữ liệu XAUUSDT';
+    $('sync-status').textContent = 'Chưa cập nhật được nến';
   }
+}
+
+function showPrice(tick) {
+  livePrice = tick;
+  $('price').classList.toggle('stale', !tick);
+  if (!tick) return;
+  const { price, changePercent } = tick;
+  $('price-value').textContent = Number(price).toFixed(2);
+  $('price-change').textContent = `${changePercent > 0 ? '+' : ''}${changePercent.toFixed(2)}%`;
+  $('price-change').className = changePercent < 0 ? 'down' : 'up';
 }
 
 const LOGIN_ERRORS = {

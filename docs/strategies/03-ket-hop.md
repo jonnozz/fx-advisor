@@ -1,0 +1,139 @@
+# Kết hợp chiến lược
+
+Dữ liệu: nến XAUUSDT Binance Futures từ 11/12/2025 đến 25/12/2026, khung 5m, 15m và 1h. 21 chiến lược code được, 5,909 cách ghép đã thử.
+
+## Kết luận chính
+
+1. **Không chiến lược đơn lẻ nào đáng tin khi đứng một mình trên vàng.** Trước phí, gần như tất cả quanh mức hòa vốn. Các con số như 86% hay 78% trong video không lặp lại được.
+2. **Ghép tốt nhất là "thuận trend khung lớn + một tín hiệu vào lệnh".** Hai bộ lọc nâng tỉ lệ thắng đều nhất: trend 4H (EMA50/200) và pivot P ngày.
+3. **Mức tăng của từng bộ lọc nhỏ, thường 1-3 điểm %.** Ghép đúng 2-3 lớp mới lên khoảng 6-15 điểm %, đổi lại số lệnh giảm nhiều.
+4. **Phí quyết định lời lỗ.** Với phí taker Binance, hầu hết cách ghép ở 5m và 15m thua lỗ.
+
+## Các bộ kết hợp giữ được kết quả ở cả hai giai đoạn
+
+Giai đoạn 1 (tới 25/07/2026) dùng để tìm, giai đoạn 2 (từ 26/07/2026) để kiểm chứng. R là số tiền rủi ro mỗi lệnh: +0,30 nghĩa là trung bình mỗi lệnh lời 0,3 lần số tiền rủi ro.
+
+| Bộ | Video | Khung | Tỉ lệ thắng gốc → ghép | Số lệnh | Tỉ lệ thắng GĐ1 / GĐ2 | R mỗi lệnh, phí sàn FX | R mỗi lệnh, phí Binance |
+|---|---|---|---|---|---|---|---|
+| 1 | #28 + #18/#20 + #1 + #21 | 1h | 46.4% → **57.7%** | 97 | 57.8% / 57.6% | +0.43 / +0.42 | +0.29 / +0.31 |
+| 2 | #36 + #18/#20 + #1 + #6 | 15m | 37.4% → **51.2%** | 80 | 50.0% / 53.6% | +0.44 / +0.57 | +0.23 / +0.29 |
+| 3 | #8 + #32 + #56/#140 + #6 | 1h | 37.9% → **48.6%** | 74 | 46.3% / 51.5% | +0.29 / +0.50 | +0.22 / +0.41 |
+| 4 | #8 + #56 + #140 + #18/#20 | 15m | 37.6% → **52.6%** | 114 | 59.4% / 44.0% | +0.68 / +0.30 | +0.51 / +0.12 |
+| 5 | #6 + #18/#20 + #14 + #32 | 5m | 41.2% → **47.5%** | 547 | 46.3% / 49.2% | +0.11 / +0.17 | -0.21 / -0.22 |
+
+**Cảnh báo:** 5 bộ này được chọn sau khi đã nhìn cả hai giai đoạn, giữa hàng nghìn cách ghép, nên con số chắc chắn đẹp hơn thực tế. Xem đây là danh sách ứng viên để chạy demo, không phải bằng chứng có lời.
+
+### Luật từng bộ (long; short làm ngược lại)
+
+**Bộ 1, 1h.** Giá nằm trên kênh MA20 high/low và nến đóng cửa vượt swing high gần nhất. Lọc: EMA50 trên EMA200 ở 4H, giá trên EMA200 ở 1h, Chaikin Money Flow 20 trên 0. Stop ở MA20 của giá low, target 1,5R.
+
+**Bộ 2, 15m.** Đáy A, đỉnh B, đáy C cao hơn A; RSI tại B trên 50 và RSI tại C cao hơn tại A; vào khi đóng cửa vượt B. Lọc: EMA50 trên EMA200 ở 4H, giá trên EMA200 ở 15m, cả 3 Supertrend (12/3, 10/1, 11/2) cùng xanh. Stop dưới C, target 2R.
+
+**Bộ 3, 1h.** Nến bullish engulfing, giá trên EMA200, RSI14 trên 50. Lọc: giá trên pivot P ngày, volume trên MA20, bộ 3 Supertrend vừa chuyển xanh trong 12 nến. Stop bằng 2 lần chiều dài nến, target 2R.
+
+**Bộ 4, 15m.** Tín hiệu engulfing như bộ 3. Lọc: trong 12 nến gần nhất có tín hiệu phá Donchian 96 kèm LWTI và volume, volume trên MA20, trend 4H tăng. Stop và target như bộ 3.
+
+**Bộ 5, 5m.** 3 Supertrend cùng chuyển xanh. Lọc: trend 4H tăng, MACD 4H trên signal, giá trên pivot P ngày. Stop ở đường Supertrend 12/3, target 1,5R. Nhiều lệnh nhất nhưng chỉ có lời khi phí rất thấp.
+
+## Cái nào đi với cái nào
+
+Thay đổi trung bình của tỉ lệ thắng (điểm %) khi thêm một điều kiện vào các chiến lược đã test. Cột cuối là số chiến lược-khung được cải thiện ở **cả hai** giai đoạn.
+
+### Nên ghép
+
+| Thêm vào | GĐ1 | GĐ2 | Cải thiện cả hai |
+|---|---|---|---|
+| Lọc: Pivot P ngày (#32) | +1.8 | +1.6 | 26/47 |
+| Lọc: Trend 4H: EMA50/200 (#18,#20) | +2.7 | +1.2 | 25/48 |
+| Đồng thuận với: EMA200+RSI50+Engulfing | +2.4 | +0.9 | 21/42 |
+| Lọc: RSI đúng phía 50 (#8,#36) | +0.7 | +0.7 | 14/49 |
+| Lọc: MACD 4H cùng hướng (#14) | +0.4 | +0.5 | 13/45 |
+| Lọc: Trên/dưới EMA200 (#1,#8) | +1.6 | +0.2 | 15/47 |
+
+### Không nên ghép, hoặc kết quả không ổn định
+
+| Thêm vào | GĐ1 | GĐ2 | Cải thiện cả hai |
+|---|---|---|---|
+| Lọc: Phiên New York 9:30-16:00 (#61,#100) | +1.8 | -1.6 | 10/40 |
+| Đồng thuận với: Breakout nến mạnh | -0.3 | -1.8 | 6/23 |
+| Đồng thuận với: Anti MACD 3/10/16 | +0.0 | -2.2 | 1/11 |
+| Đồng thuận với: Liquidity grab (râu quét) | +1.5 | -2.2 | 6/28 |
+| Lọc: Bias nến ngày (#154) | +0.8 | -2.4 | 3/44 |
+| Đồng thuận với: Sweep+Inversion FVG | +1.7 | -3.7 | 5/22 |
+| Lọc: Mua dưới/bán trên giá mở ngày (#81,#87) | -4.3 | -3.8 | 0/36 |
+| Đồng thuận với: Supply/Demand discount | -1.4 | -4.6 | 1/20 |
+| Đồng thuận với: Sweep+BOS+FVG | +3.4 | -5.0 | 3/14 |
+
+Đáng chú ý: "mua dưới giá mở ngày" (#81, #87) làm giảm tỉ lệ thắng ở cả hai giai đoạn. Nó ngược với logic thuận trend của phần lớn chiến lược được test.
+
+## Ghép theo vai trò
+
+Một hệ thống đủ bốn vai trò, mỗi vai trò chỉ lấy **một** món. Chồng nhiều indicator cùng loại (ví dụ RSI, Stochastic và MACD) chỉ lặp lại cùng một thông tin.
+
+| Vai trò | Lấy từ nhóm | Lựa chọn |
+|---|---|---|
+| 1. Hướng | F, J | Trend 4H (#18, #20), pivot P (#32), EMA200 (#1, #8) |
+| 2. Vị trí | C, D, I | Demand/supply (#108), FVG hoặc golden zone (#122), POC (#146) |
+| 3. Tín hiệu vào | A, E, F, H | BOS sau cú quét (#149), engulfing (#8), ABC (#36), phá kênh (#28) |
+| 4. Thoát và vốn | K và target của từng video | Stop sau cấu trúc, target 1,5-2R, risk tối đa 2% (#127) |
+
+| Cặp nhóm | Đánh giá | Cơ sở |
+|---|---|---|
+| F + J (trend + bộ lọc) | Hợp | Đã test, bộ 1, 3 và 5 |
+| H + F (breakout + trend) | Hợp | Đã test, bộ 2 và 4 |
+| D + F (hồi về FVG/Fib + trend) | Hợp về logic | Đã test nhưng ít lệnh, chưa kết luận được |
+| A + C (quét thanh khoản + demand) | Hợp về logic (#134, #161) | Chưa test chung |
+| C + I (demand + POC) | Hợp về logic (#146) | Chưa test, cần volume theo mức giá |
+| A + B (quét + phiên New York) | Hợp về logic (#61, #100) | Bộ lọc phiên New York không giúp tăng tỉ lệ thắng ở giai đoạn 2 |
+| G + F (đảo chiều + trend) | Dễ xung khắc | Hai bên thường cho tín hiệu ngược nhau |
+| E + H (phá giả + breakout) | Xung khắc nếu dùng cùng lúc | Cùng một cú phá, hai hướng đánh ngược nhau |
+
+## Từng chiến lược khi đứng một mình
+
+Phí sàn FX. Mỗi ô: tỉ lệ thắng, R mỗi lệnh, (số lệnh).
+
+| Chiến lược | Video | 5m | 15m | 1h |
+|---|---|---|---|---|
+| MACD+EMA200 | #1 | 39.8%, -0.11 (822) | 39.8%, -0.08 (289) | 43.2%, +0.05 (74) |
+| BB30+RSI13 về giữa | #2 | 30.6%, -0.05 (1291) | 28.3%, -0.14 (480) | 23.0%, -0.29 (174) |
+| Fractal+3MA | #3 | 40.2%, -0.07 (1687) | 43.7%, +0.04 (641) | 35.3%, -0.15 (190) |
+| EMA200+RSI50+Engulfing | #8 | 35.3%, -0.02 (1490) | 37.6%, +0.07 (518) | 37.9%, +0.10 (153) |
+| DEMA200+Supertrend | #9, #13 | 31.1%, -0.09 (2666) | 33.6%, +0.03 (794) | 35.3%, +0.08 (201) |
+| 3 Supertrend | #6 | 41.2%, -0.02 (1601) | 41.9%, +0.02 (503) | 41.8%, +0.03 (158) |
+| SSL20+CMF+EMA200 | #21 | 26.2%, -0.10 (1828) | 26.6%, +0.02 (692) | 32.7%, +0.67 (150) |
+| Kênh MA20 high/low | #28 | 38.3%, -0.11 (2279) | 44.0%, +0.06 (769) | 46.4%, +0.13 (183) |
+| Breakout nến mạnh | #7, #43 | 38.8%, -0.13 (907) | 36.7%, -0.14 (332) | 41.4%, +0.01 (87) |
+| Donchian96+LWTI+Volume | #56, #57 | 35.6%, -0.01 (734) | 39.9%, +0.11 (263) | 42.9%, +0.23 (77) |
+| Anti MACD 3/10/16 | #70 | 36.7%, -0.16 (491) | 38.7%, -0.07 (168) | 36.4%, -0.11 (66) |
+| EMA Trend Meter+SMI | #86 | 32.4%, -0.12 (1123) | 34.1%, -0.05 (402) | 37.5%, +0.07 (96) |
+| RSI hồi về 50 theo trend | #68 | 39.3%, -0.11 (1280) | 42.1%, -0.01 (439) | 39.8%, -0.03 (113) |
+| Liquidity grab (râu quét) | #48, #50, #51 | 34.3%, -0.10 (1716) | 34.1%, -0.06 (636) | 30.1%, -0.14 (176) |
+| ABC breakout+RSI | #36 | 32.2%, -0.10 (484) | 37.4%, +0.08 (179) | 52.6%, +0.48 (38) |
+| Sweep+BOS+FVG | #25, #34, #61, #75, #76, #83, #90, #94, #97, #126, #156 | 33.0%, -0.05 (230) | 35.5%, +0.06 (93) | 10.0%, +0.25 (20) |
+| PDH/PDL+BOS+FVG | #99, #149 | 27.8%, -0.13 (18) | 20.0%, -0.22 (15) | 18.2%, +1.07 (22) |
+| Sweep+Inversion FVG | #110, #114 | 32.3%, -0.05 (916) | 29.1%, -0.10 (320) | 28.6%, +0.04 (77) |
+| Fakeout+Breakout+Fib | #152, #153 | 34.7%, -0.18 (150) | 41.7%, +0.00 (60) | 27.6%, -0.32 (29) |
+| Supply/Demand discount | #53, #98, #108, #148 | 18.8%, -0.21 (64) | 34.8%, +0.81 (23) | 33.3%, +0.46 (6) |
+| Golden zone+FVG | #47, #122, #147 | 18.9%, -0.38 (297) | 22.0%, -0.21 (123) | 30.4%, +0.25 (23) |
+
+## Mức độ tin cậy
+
+- Với phí sàn FX, trong 238 cách ghép tốt nhất ở giai đoạn 1 (t > 2), 163 cách (68%) còn dương ở giai đoạn 2, so với 39% của mọi cách ghép. Việc ghép có tác dụng, nhưng R trung vị còn lại chỉ +0.05.
+- Với phí Binance (taker 0,05%, maker 0,02%), chỉ 3/14 cách còn dương.
+- Nhiều cách ghép gần giống nhau nên các tỉ lệ trên không phải là các phép thử độc lập.
+- Chỉ có hơn một năm dữ liệu của một mã, nên chưa đại diện cho mọi giai đoạn thị trường.
+- "Phí sàn FX" là giả định 0,005% mỗi chiều (spread khoảng 0,35 USD/oz). Chưa tính funding, phí qua đêm và trượt giá.
+- Nhiều video thiếu luật, nên một số tham số là do người viết code chọn: swing 5 nến mỗi bên, stop 2 ATR cho #2, RSI 14 khi video không nêu, stop theo swing 10 nến.
+- Phần lớn chiến lược nhóm A, C, D có rất ít lệnh ở 15m và 1h. Kết quả của chúng chưa đủ để nói là tốt hay dở.
+- LWTI (#56) được viết lại theo cách hiểu công thức công khai, có thể lệch nhẹ so với bản TradingView.
+
+## Chạy lại
+
+```bash
+node research/fetch-candles.mjs /tmp/xau
+pip install numpy numba
+python research/backtest.py /tmp/xau ket-qua-fx.json fx
+python research/backtest.py /tmp/xau ket-qua-binance.json binance
+```
+
+Toàn bộ kết quả: [research/results.csv](../../research/results.csv)

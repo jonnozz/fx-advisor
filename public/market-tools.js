@@ -32,7 +32,7 @@ export const TOOLS = [
     ...range,
     every: { type: 'integer', description: 'Chỉ lấy 1 dòng mỗi n dòng để xem khoảng dài hơn, vd. 12 = mỗi giờ. Mặc định 1' },
   }, ['type']),
-  tool('get_snapshot', 'Giá mới nhất, thay đổi 24h, funding hiện tại và open interest hiện tại của XAUUSDT.', {}, []),
+  tool('get_snapshot', 'Giá đang chạy (livePrice, ưu tiên dùng), thay đổi 24h, funding hiện tại và open interest hiện tại của XAUUSDT.', {}, []),
 ];
 
 const vnTime = (ms) => new Date(ms + VN_OFFSET).toISOString().slice(0, 16);
@@ -51,7 +51,8 @@ const toCsv = (fields, rows) =>
     ? [fields.join(','), ...rows.map(([t, ...rest]) => [vnTime(t), ...rest].join(','))].join('\n')
     : 'Không có dữ liệu trong khoảng này.';
 
-export function createToolRunner(market) {
+/** getLivePrice(): giá đang chạy qua socket, null nếu mất kết nối. */
+export function createToolRunner(market, getLivePrice) {
   const tools = {
     async get_candles({ interval, count, end, indicators: withIndicators }) {
       if (!Object.hasOwn(INTERVALS, interval)) throw new Error('interval không hợp lệ');
@@ -69,7 +70,12 @@ export function createToolRunner(market) {
     },
     async get_snapshot() {
       const { time, ...data } = await market.refresh();
-      return JSON.stringify({ time: vnTime(time), ...data });
+      const live = getLivePrice();
+      return JSON.stringify({
+        ...(live && { livePrice: live.price, livePriceTime: vnTime(live.time) }),
+        time: vnTime(time),
+        ...data,
+      });
     },
   };
 
