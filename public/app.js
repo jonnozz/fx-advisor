@@ -4,6 +4,8 @@ import { firebaseConfig } from './firebase-config.js';
 import { watchPrice } from './live-price.js';
 import { openMarket } from './market-store.js';
 import { TOOLS, createToolRunner } from './market-tools.js';
+import { describeSignal, watchSignals } from './signal-watch.js';
+import { SYSTEMS } from './signals.js';
 
 const MODEL = 'deepseek-flash';
 const MAX_TOOL_ROUNDS = 6;
@@ -13,18 +15,28 @@ const systemPrompt = () =>
   'Bạn có công cụ đọc dữ liệu hợp đồng XAUUSDT (vàng) trên Binance Futures từ 11/12/2025. ' +
   'Mọi con số về XAUUSDT phải lấy từ công cụ, không đoán; nêu thời điểm của dữ liệu. ' +
   'Với mã khác, nói rõ là không có dữ liệu. ' +
+  'Khi được hỏi nên mua hay bán, có tín hiệu không, hoặc nên dùng chiến lược nào: gọi get_signals và chỉ dựa vào kết quả đó. ' +
+  `Các bộ kết hợp: ${SYSTEMS.map((s) => `Bộ ${s.id} (${s.frame}, video ${s.videos.map((v) => `#${v}`).join('+')}): ${s.name}`).join('; ')}. ` +
+  'Chọn bộ theo kiểu thị trường: có trend thì chỉ đánh thuận trend; đi ngang thì giảm nửa rủi ro; ngược trend thì bỏ qua. ' +
+  'Không bộ nào có tín hiệu thì nói thẳng là nên đứng ngoài và còn thiếu điều kiện gì, không tự nghĩ ra lệnh. ' +
+  'Khi đưa tín hiệu, nêu hướng, giá vào, stop, target, rủi ro gợi ý, tỉ lệ thắng kèm số lệnh backtest; không hứa chắc thắng. ' +
+  'Lệnh "đang chạy" là đã vào từ trước, không khuyên đuổi theo giá. ' +
   `Bây giờ là ${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16)} giờ Việt Nam (UTC+7); mọi mốc thời gian của công cụ cũng là UTC+7.`;
 
 const $ = (id) => document.getElementById(id);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const market = openMarket(app);
-const runTool = createToolRunner(market, () => livePrice);
+const runTool = createToolRunner(market, () => livePrice, async () => {
+  if (!signals) throw new Error('nến đang tải, thử lại sau vài giây');
+  return signals.report();
+});
 
 let history = [];
 let controller = null;
 let livePrice = null;
 let stopPrice = null;
+let signals = null;
 
 function resetChat() {
   controller?.abort();
@@ -41,6 +53,8 @@ onAuthStateChanged(auth, (user) => {
   (user ? $('input') : $('email')).focus();
   stopPrice?.();
   stopPrice = user ? watchPrice(showPrice) : null;
+  signals?.stop();
+  signals = null;
   if (user) updateMarket();
 });
 
@@ -49,12 +63,35 @@ async function updateMarket() {
   try {
     await market.refresh();
     $('sync-status').textContent = '';
+    if (auth.currentUser) startSignals();
   } catch (err) {
     // Lỗi dữ liệu không được chặn chat.
     console.error(err);
     $('sync-status').textContent = 'Chưa cập nhật được nến';
   }
 }
+
+function startSignals() {
+  signals?.stop();
+  signals = watchSignals(market, {
+    onUpdate: (state) => ($('sync-status').textContent = state ? `4H: ${state.regime}` : 'Chưa tính được tín hiệu'),
+    onSignal(signal) {
+      const text = describeSignal(signal);
+      render(addMessage('assistant signal', ''), text);
+      $('messages').scrollTop = $('messages').scrollHeight;
+      history.push({ role: 'assistant', content: text });
+      if (canNotify && Notification.permission === 'granted') new Notification('FX Advisor: tín hiệu XAUUSDT', { body: text.replaceAll('**', '') });
+    },
+  });
+}
+
+const canNotify = 'Notification' in window;
+const showNotifyButton = () => ($('notify').hidden = !canNotify || Notification.permission !== 'default');
+$('notify').addEventListener('click', async () => {
+  await Notification.requestPermission();
+  showNotifyButton();
+});
+showNotifyButton();
 
 function showPrice(tick) {
   livePrice = tick;
@@ -198,7 +235,8 @@ $('chat-form').addEventListener('submit', async (e) => {
       render(el, text);
       if (atBottom) box.scrollTop = box.scrollHeight;
     });
-    if (!mine.signal.aborted) history = [...messages, { role: 'assistant', content: reply }];
+    // push thay vì gán lại, để giữ tín hiệu được báo trong lúc bot đang trả lời.
+    if (!mine.signal.aborted) history.push({ role: 'user', content }, { role: 'assistant', content: reply });
   } catch (err) {
     if (mine.signal.aborted) return;
     el.className = 'msg error';

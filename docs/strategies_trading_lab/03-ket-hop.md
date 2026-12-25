@@ -35,6 +35,81 @@ Giai đoạn 1 (tới 25/07/2026) dùng để tìm, giai đoạn 2 (từ 26/07/2
 
 **Bộ 5, 5m.** 3 Supertrend cùng chuyển xanh. Lọc: trend 4H tăng, MACD 4H trên signal, giá trên pivot P ngày. Stop ở đường Supertrend 12/3, target 1,5R. Nhiều lệnh nhất nhưng chỉ có lời khi phí rất thấp.
 
+### Định nghĩa chính xác
+
+Mọi điều kiện tính trên nến **đã đóng**, vào lệnh ở giá mở nến kế tiếp.
+
+- **Swing high/low:** nến có đỉnh cao nhất (đáy thấp nhất) so với 5 nến mỗi bên, nên chỉ được xác nhận sau 5 nến. "Vượt swing" là nến này đóng cửa qua mức đó còn nến trước thì chưa.
+- **A, B, C (bộ 2):** ba swing liên tiếp. RSI14 lấy tại chính nến swing. Điểm phá B phải nằm trong 30 nến kể từ C.
+- **Engulfing (bộ 3, 4):** thân nến bao trùm thân nến trước và ngược màu. "Chiều dài nến" là high trừ low; stop tính từ giá đóng cửa.
+- **Pivot P ngày:** (high + low + close) / 3 của ngày hôm trước. Ngày tính theo UTC, tức bắt đầu lúc 7:00 sáng giờ Việt Nam.
+- **Khung 4H:** nến 4H của Binance, chỉ dùng nến đã đóng. MACD 12/26/9.
+- **3 Supertrend:** ATR 12 nhân 3, ATR 10 nhân 1, ATR 11 nhân 2. "Vừa chuyển xanh" là cả ba cùng xanh lần đầu sau khi chưa đồng màu.
+- **CMF 20:** trung bình 20 nến của money flow volume chia cho trung bình 20 nến của volume.
+- **LWTI (bộ 4):** trung bình 25 nến của (close - close 25 nến trước) chia ATR25, làm mượt EMA20; trên 0 là xanh.
+- **Phá Donchian 96 (bộ 4):** chạm đỉnh 96 nến mà nến trước chưa chạm, LWTI xanh, volume trên trung bình 30 nến và nến xanh.
+- **"Trong 12 nến":** tính cả nến tín hiệu lùi về tối đa 12 nến.
+- **FVG:** khoảng trống giữa high của nến 1 và low của nến 3 (long). **BOS:** nến đóng cửa vượt swing gần nhất, chỉ có râu vượt thì không tính.
+
+## Đổi chiến lược theo kiểu thị trường
+
+Kiểu thị trường lấy từ nến 4H: ADX14 từ 20 trở lên là có trend, hướng theo EMA50/200; dưới 20 là đi ngang. Từ lúc niêm yết: 33% thời gian là trend tăng, 47% trend giảm, 20% đi ngang.
+
+Gộp 21 chiến lược đơn lẻ, phí sàn FX:
+
+| Hoàn cảnh | Tỉ lệ thắng | R mỗi lệnh |
+|---|---|---|
+| Có trend, đánh thuận | 37,6% | +0,01 |
+| Đi ngang | 36,5% | -0,01 |
+| Có trend, đánh ngược | 32,0% | **-0,17** |
+
+Điều có ích nhất là **tránh đánh ngược trend**. Dữ liệu không cho thấy chiến lược đảo chiều (như Bollinger + RSI) thắng rõ khi thị trường đi ngang.
+
+Từng bộ theo hoàn cảnh: tỉ lệ thắng, R mỗi lệnh, (số lệnh), phí sàn FX.
+
+| Bộ | Thuận trend | Đi ngang | Ngược trend | Chuỗi thua dài nhất |
+|---|---|---|---|---|
+| 1 | 58.5%, +0.44 (82) | 53.3%, +0.32 (15) | không có lệnh | 4 |
+| 2 | 45.3%, +0.30 (64) | 75%, +1.21 (16) | không có lệnh | 4 |
+| 3 | 55.9%, +0.63 (34) | 45%, +0.31 (20) | 40%, +0.04 (20) | 6 |
+| 4 | 53.8%, +0.54 (91) | 47.8%, +0.41 (23) | không có lệnh | 5 |
+| 5 | 47.9%, +0.15 (447) | 46%, +0.09 (100) | không có lệnh | 11 |
+
+**Luật app đang dùng:** có trend thì chỉ báo lệnh thuận trend, rủi ro tối đa 1% vốn. Đi ngang vẫn báo nhưng giảm còn 0,5%. Ngược trend thì bỏ. Bộ 5 không tự báo vì lỗ với phí Binance.
+
+### Thử cho máy tự chọn chiến lược
+
+Đầu mỗi tháng, từ 04/2026, máy chỉ nhìn các lệnh đã đóng trước đó để chọn chiến lược cho tháng tới. Đây là phép thử công bằng nhất trong tài liệu này, vì không dùng dữ liệu tương lai. Phí sàn FX:
+
+| Cách làm | Số lệnh | Tỉ lệ thắng | R mỗi lệnh |
+|---|---|---|---|
+| Không chọn: chạy mọi chiến lược | 22671 | 35.5% | -0.053 |
+| Chỉ đánh thuận trend, mọi chiến lược | 9201 | 37.4% | +0.007 |
+| Chọn theo quá khứ, không xét thị trường | 2129 | 36.9% | +0.004 |
+| Chọn theo quá khứ + kiểu thị trường | 2841 | 38.4% | +0.034 |
+
+Chọn theo kiểu thị trường tốt hơn các cách còn lại, nhưng mức lời rất nhỏ và chưa đủ chắc để khẳng định không phải do may (t = 1,3). Với phí Binance thì cách này lỗ.
+
+### 5 bộ theo từng tháng
+
+Mỗi ô: tỉ lệ thắng (số lệnh).
+
+| Tháng | Bộ 1 | Bộ 2 | Bộ 3 | Bộ 4 | Bộ 5 |
+|---|---|---|---|---|---|
+| 2025-12 | 60% (5) | 66.7% (3) | 100% (1) | 75% (4) | 26.3% (19) |
+| 2026-01 | 87.5% (8) | 40% (10) | 66.7% (9) | 64.3% (14) | 46.3% (67) |
+| 2026-02 | 45.5% (11) | 33.3% (9) | 0% (4) | 100% (3) | 60% (40) |
+| 2026-03 | 71.4% (7) | 33.3% (3) | 57.1% (7) | 75% (8) | 37.9% (29) |
+| 2026-04 | 20% (5) | 40% (5) | 50% (4) | 50% (8) | 42.9% (35) |
+| 2026-05 | 57.1% (7) | 50% (6) | 0% (4) | 66.7% (6) | 40.4% (47) |
+| 2026-06 | 58.3% (12) | 83.3% (6) | 57.1% (7) | 63.6% (11) | 55.8% (43) |
+| 2026-07 | 50% (12) | 63.6% (11) | 33.3% (6) | 23.1% (13) | 46.3% (41) |
+| 2026-08 | 57.1% (7) | 33.3% (3) | 85.7% (7) | 36.4% (11) | 33.3% (24) |
+| 2026-09 | 25% (4) | 50% (6) | 42.9% (7) | 30% (10) | 46.4% (56) |
+| 2026-10 | 71.4% (7) | 25% (4) | 37.5% (8) | 60% (10) | 52% (50) |
+| 2026-11 | 100% (6) | 71.4% (7) | 80% (5) | 75% (8) | 68.6% (51) |
+| 2026-12 | 33.3% (6) | 57.1% (7) | 20% (5) | 25% (8) | 37.8% (45) |
+
 ## Cái nào đi với cái nào
 
 Thay đổi trung bình của tỉ lệ thắng (điểm %) khi thêm một điều kiện vào các chiến lược đã test. Cột cuối là số chiến lược-khung được cải thiện ở **cả hai** giai đoạn.
@@ -134,6 +209,8 @@ node research/fetch-candles.mjs /tmp/xau
 pip install numpy numba
 python research/backtest.py /tmp/xau ket-qua-fx.json fx
 python research/backtest.py /tmp/xau ket-qua-binance.json binance
+python research/regime.py /tmp/xau ket-qua-regime.json fx
+node research/backtest-systems.mjs /tmp/xau   # 5 bộ, bằng đúng code của app
 ```
 
 Toàn bộ kết quả: [research/results.csv](../../research/results.csv)

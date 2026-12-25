@@ -32,6 +32,12 @@ export const TOOLS = [
     ...range,
     every: { type: 'integer', description: 'Chỉ lấy 1 dòng mỗi n dòng để xem khoảng dài hơn, vd. 12 = mỗi giờ. Mặc định 1' },
   }, ['type']),
+  tool('get_signals', 'Kiểu thị trường hiện tại (trend tăng, trend giảm, đi ngang) và tín hiệu của 5 bộ kết hợp: giá vào, stop, target, bộ lọc đang đạt/thiếu, kết quả backtest. Luôn gọi khi được hỏi nên mua/bán, có tín hiệu không, hay nên dùng chiến lược nào.', {}, []),
+  tool('read_strategies', 'Tra ghi chú 165 video chiến lược TradingLab. Dùng ít nhất một tham số.', {
+    videos: { type: 'array', items: { type: 'integer' }, description: 'Số video, tối đa 6; trả về luật đầy đủ' },
+    group: { type: 'string', enum: [...'ABCDEFGHIJKL'], description: 'A quét thanh khoản+FVG, B AMD/phiên, C supply/demand, D FVG/Fibonacci, E phá giả, F thuận trend bằng indicator, G đảo chiều, H breakout, I volume profile, J bộ lọc, K quản lý vốn, L không dùng cho vàng; trả về danh sách rút gọn' },
+    keyword: { type: 'string', description: 'Từ khóa, vd. supertrend; trả về danh sách rút gọn' },
+  }, []),
   tool('get_snapshot', 'Giá đang chạy (livePrice, ưu tiên dùng), thay đổi 24h, funding hiện tại và open interest hiện tại của XAUUSDT.', {}, []),
 ];
 
@@ -51,9 +57,28 @@ const toCsv = (fields, rows) =>
     ? [fields.join(','), ...rows.map(([t, ...rest]) => [vnTime(t), ...rest].join(','))].join('\n')
     : 'Không có dữ liệu trong khoảng này.';
 
-/** getLivePrice(): giá đang chạy qua socket, null nếu mất kết nối. */
-export function createToolRunner(market, getLivePrice) {
+let strategies;
+const loadStrategies = () =>
+  (strategies ??= fetch('strategies.json').then((r) => {
+    if (r.ok) return r.json();
+    strategies = undefined;
+    throw new Error('không tải được ghi chú chiến lược');
+  }));
+
+/** getLivePrice(): giá đang chạy qua socket, null nếu mất kết nối. getSignals(): bản tóm tắt tín hiệu. */
+export function createToolRunner(market, getLivePrice, getSignals) {
   const tools = {
+    async get_signals() {
+      return JSON.stringify(await getSignals());
+    },
+    async read_strategies({ videos, group, keyword }) {
+      const all = await loadStrategies();
+      if (videos?.length) return JSON.stringify(all.filter((s) => videos.slice(0, 6).includes(s.n)));
+      const word = keyword?.toLowerCase();
+      if (!group && !word) throw new Error('cần videos, group hoặc keyword');
+      const found = all.filter((s) => (!group || s.group === group) && (!word || JSON.stringify(s).toLowerCase().includes(word)));
+      return JSON.stringify(found.slice(0, 40).map(({ n, name, group: g, timeframe, summary }) => ({ n, name, group: g, timeframe, summary })));
+    },
     async get_candles({ interval, count, end, indicators: withIndicators }) {
       if (!Object.hasOwn(INTERVALS, interval)) throw new Error('interval không hợp lệ');
       const n = clamp(count, 50, MAX_ROWS);

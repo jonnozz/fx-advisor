@@ -6,6 +6,6 @@ Tổng hợp từ [playlist 165 video của TradingLab](https://www.youtube.com/
 2. [Các nhóm](02-nhom.md): 162 video gom thành 12 nhóm.
 3. [Kết hợp](03-ket-hop.md): cái nào đi với cái nào, kèm kết quả backtest trên nến XAUUSDT thật.
 
-Dữ liệu gốc: [strategies.json](../../research/strategies.json). Mã backtest: [backtest.py](../../research/backtest.py).
+Dữ liệu gốc: [strategies.json](../../public/strategies.json). Mã backtest: [backtest.py](../../research/backtest.py), [regime.py](../../research/regime.py). Bộ tính tín hiệu của app: [signals.js](../../public/signals.js).
 
 Transcript chỉ có lời nói, nên những mức giá hoặc thiết lập chỉ hiện trên hình không có trong ghi chú. Tài liệu này để nghiên cứu, không phải lời khuyên đầu tư.

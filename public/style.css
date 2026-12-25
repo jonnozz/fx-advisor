@@ -31,6 +31,7 @@ button:disabled { opacity: .5; cursor: default; }
 #messages:empty::before { content: "Hỏi gì đi, tôi trả lời."; margin: auto; color: var(--muted); }
 .msg { white-space: pre-wrap; overflow-wrap: anywhere; }
 .user { align-self: flex-end; max-width: 85%; background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 14px; }
+.signal { border-left: 3px solid var(--accent); padding-left: 12px; }
 .error { color: var(--error); }
 .pending { color: var(--muted); }
 .msg code { font-family: ui-monospace, monospace; font-size: .9em; }
