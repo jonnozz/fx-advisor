@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>FX Advisor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="login" hidden>
+    <form id="login-form">
+      <h1>FX Advisor</h1>
+      <label>Email <input id="email" type="email" autocomplete="username" required autofocus></label>
+      <label>Mật khẩu <input id="password" type="password" autocomplete="current-password" required></label>
+      <p id="login-error" role="alert"></p>
+      <button>Đăng nhập</button>
+    </form>
+  </main>
+
+  <main id="chat" hidden>
+    <header>
+      <strong>FX Advisor</strong>
+      <span>
+        <button id="new-chat" class="quiet" type="button">Chat mới</button>
+        <button id="logout" class="quiet" type="button">Đăng xuất</button>
+      </span>
+    </header>
+    <div id="messages" aria-live="polite"></div>
+    <form id="chat-form">
+      <textarea id="input" rows="1" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn"></textarea>
+      <button id="send">Gửi</button>
+    </form>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; --bg:#f6f7f6; --panel:#fff; --text:#17211c; --muted:#66736c; --line:#dbe1dd; --accent:#12694a; --on-accent:#fff; --error:#b3261e; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111614; --panel:#1a211e; --text:#e6ece8; --muted:#93a19a; --line:#2d3833; --accent:#5cc79c; --on-accent:#0b1a14; --error:#ff8a80; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; }
+input, textarea, button { font: inherit; }
+input, textarea { width: 100%; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+button { border: 0; border-radius: 8px; padding: 10px 18px; background: var(--accent); color: var(--on-accent); font-weight: 600; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+.quiet { background: none; color: var(--muted); font-weight: 400; padding: 6px 10px; }
+.quiet:hover { color: var(--text); }
+
+#login { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+#login-form { width: min(360px, 100%); display: grid; gap: 14px; }
+#login-form h1 { margin: 0 0 6px; font-size: 1.6rem; }
+#login-form label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+#login-form input { font-size: 1rem; color: var(--text); }
+#login-error { margin: 0; color: var(--error); font-size: .9rem; }
+#login-error:empty { display: none; }
+
+#chat { height: 100dvh; max-width: 800px; margin: auto; display: flex; flex-direction: column; }
+#chat header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+#messages { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
+#messages:empty::before { content: "Hỏi gì đi, tôi trả lời."; margin: auto; color: var(--muted); }
+.msg { white-space: pre-wrap; overflow-wrap: anywhere; }
+.user { align-self: flex-end; max-width: 85%; background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 14px; }
+.error { color: var(--error); }
+.pending { color: var(--muted); }
+.msg code { font-family: ui-monospace, monospace; font-size: .9em; }
+#chat-form { display: flex; gap: 8px; align-items: flex-end; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+#input { resize: none; max-height: 180px; }

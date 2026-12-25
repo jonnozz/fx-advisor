@@ -1,0 +1,9 @@
+{
+  "name": "fx-advisor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "node scripts/seed.mjs",
+    "deploy": "node scripts/deploy.mjs"
+  }
+}
