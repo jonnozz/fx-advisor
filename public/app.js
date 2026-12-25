@@ -1,15 +1,24 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { firebaseConfig } from './firebase-config.js';
+import { openMarket } from './market-store.js';
+import { TOOLS, createToolRunner } from './market-tools.js';
 
 const MODEL = 'deepseek-flash';
-const SYSTEM_PROMPT =
+const MAX_TOOL_ROUNDS = 6;
+const systemPrompt = () =>
   'Bạn là FX Advisor, trợ lý chuyên về ngoại hối và tài chính, nhưng vẫn trả lời các câu hỏi khác. ' +
-  'Trả lời bằng ngôn ngữ của người dùng, ngắn gọn và rõ ràng. ' +
-  'Bạn không có dữ liệu giá thời gian thực: nói rõ điều đó khi được hỏi giá hiện tại, không bịa số.';
+  'Trả lời bằng ngôn ngữ của người dùng, ngắn gọn và rõ ràng, dạng văn bản thường, không dùng bảng hay tiêu đề markdown. ' +
+  'Bạn có công cụ đọc dữ liệu hợp đồng XAUUSDT (vàng) trên Binance Futures từ 11/12/2025. ' +
+  'Mọi con số về XAUUSDT phải lấy từ công cụ, không đoán; nêu thời điểm của dữ liệu. ' +
+  'Với mã khác, nói rõ là không có dữ liệu. ' +
+  `Bây giờ là ${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16)} giờ Việt Nam (UTC+7); mọi mốc thời gian của công cụ cũng là UTC+7.`;
 
 const $ = (id) => document.getElementById(id);
-const auth = getAuth(initializeApp(firebaseConfig));
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const market = openMarket(app);
+const runTool = createToolRunner(market);
 
 let history = [];
 let controller = null;
@@ -27,7 +36,21 @@ onAuthStateChanged(auth, (user) => {
   $('login').hidden = !!user;
   $('chat').hidden = !user;
   (user ? $('input') : $('email')).focus();
+  if (user) updateMarket();
 });
+
+async function updateMarket() {
+  const status = $('market-status');
+  status.textContent = 'Đang cập nhật XAUUSDT…';
+  try {
+    const { ticker, time } = await market.refresh();
+    status.textContent = `XAUUSDT ${ticker.lastPrice} (${new Date(time).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })})`;
+  } catch (err) {
+    // Lỗi dữ liệu không được chặn chat.
+    console.error(err);
+    status.textContent = 'Chưa cập nhật được dữ liệu XAUUSDT';
+  }
+}
 
 const LOGIN_ERRORS = {
   'auth/invalid-credential': 'Email hoặc mật khẩu không đúng.',
@@ -76,18 +99,12 @@ function addMessage(role, text) {
   return el;
 }
 
-async function streamReply(messages, signal, onText) {
-  const { claims } = await auth.currentUser.getIdTokenResult();
-  if (!claims.deepseekKey) throw new Error('Tài khoản này chưa được cấp quyền chat.');
+async function complete(key, messages, signal, onText) {
   const res = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
     signal,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${claims.deepseekKey}` },
-    body: JSON.stringify({
-      model: MODEL,
-      stream: true,
-      messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...messages],
-    }),
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({ model: MODEL, stream: true, messages, tools: TOOLS }),
   });
   if (!res.ok) {
     throw new Error(
@@ -97,8 +114,9 @@ async function streamReply(messages, signal, onText) {
   }
 
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  const message = { role: 'assistant', content: '', reasoning_content: '' };
+  const calls = [];
   let buffer = '';
-  let text = '';
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -108,12 +126,40 @@ async function streamReply(messages, signal, onText) {
     for (const line of lines) {
       const data = line.startsWith('data:') ? line.slice(5).trim() : '';
       if (!data || data === '[DONE]') continue;
-      const delta = JSON.parse(data).choices?.[0]?.delta?.content;
-      if (delta) onText((text += delta));
+      const delta = JSON.parse(data).choices?.[0]?.delta ?? {};
+      message.reasoning_content += delta.reasoning_content ?? '';
+      for (const part of delta.tool_calls ?? []) {
+        const call = (calls[part.index] ??= { id: '', type: 'function', function: { name: '', arguments: '' } });
+        call.id ||= part.id ?? '';
+        call.function.name += part.function?.name ?? '';
+        call.function.arguments += part.function?.arguments ?? '';
+      }
+      if (delta.content) onText((message.content += delta.content));
     }
   }
-  if (!text) throw new Error('DeepSeek không trả lời, thử lại.');
-  return text;
+  if (calls.length) message.tool_calls = calls;
+  return message;
+}
+
+async function streamReply(messages, signal, onText) {
+  const { claims } = await auth.currentUser.getIdTokenResult();
+  if (!claims.deepseekKey) throw new Error('Tài khoản này chưa được cấp quyền chat.');
+
+  const thread = [{ role: 'system', content: systemPrompt() }, ...messages];
+  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+    const message = await complete(claims.deepseekKey, thread, signal, onText);
+    if (!message.tool_calls) {
+      if (!message.content) throw new Error('DeepSeek không trả lời, thử lại.');
+      return message.content;
+    }
+    thread.push(message);
+    onText('Đang đọc dữ liệu XAUUSDT…');
+    for (const call of message.tool_calls) {
+      const content = await runTool(call.function.name, call.function.arguments);
+      thread.push({ role: 'tool', tool_call_id: call.id, content });
+    }
+  }
+  throw new Error('Câu hỏi cần đọc quá nhiều dữ liệu, thử hỏi hẹp hơn.');
 }
 
 $('chat-form').addEventListener('submit', async (e) => {

@@ -21,6 +21,8 @@ button:disabled { opacity: .5; cursor: default; }
 
 #chat { height: 100dvh; max-width: 800px; margin: auto; display: flex; flex-direction: column; }
 #chat header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+#chat header { gap: 10px; }
+#market-status { flex: 1; color: var(--muted); }
 #messages { flex: 1; overflow-y: auto; padding: 20px 16px; display: flex; flex-direction: column; gap: 16px; }
 #messages:empty::before { content: "Hỏi gì đi, tôi trả lời."; margin: auto; color: var(--muted); }
 .msg { white-space: pre-wrap; overflow-wrap: anywhere; }

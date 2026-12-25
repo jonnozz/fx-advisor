@@ -32,13 +32,13 @@ async function accessToken() {
 
 let token;
 export async function api(method, url, body) {
-  token ??= await accessToken();
+  token ??= process.env.FIRESTORE_EMULATOR_HOST ? 'owner' : await accessToken();
   const res = await fetch(url, {
     method,
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: body && JSON.stringify(body),
   });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error?.message ?? `HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error?.message ?? `HTTP ${res.status}`), { status: res.status });
   return data;
 }
