@@ -31,12 +31,13 @@ async function loadDay(symbol, day) {
 export async function archiveRows(symbol, from, end) {
   const pages = [];
   for (let day = Math.floor(from / DAY) * DAY; day <= end; day += DAY) {
-    if (!days.has(day)) {
+    const key = `${symbol}/${day}`;
+    if (!days.has(key)) {
       const page = loadDay(symbol, day);
-      page.catch(() => days.delete(day));
-      days.set(day, page);
+      page.catch(() => days.delete(key));
+      days.set(key, page);
     }
-    pages.push(days.get(day));
+    pages.push(days.get(key));
   }
   return (await Promise.all(pages)).flat().filter((r) => r.time >= from && r.time <= end);
 }

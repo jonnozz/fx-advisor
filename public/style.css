@@ -22,6 +22,7 @@ button:disabled { opacity: .5; cursor: default; }
 #chat { height: 100dvh; max-width: 800px; margin: auto; display: flex; flex-direction: column; }
 #chat header { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 #chat header { gap: 4px 10px; flex-wrap: wrap; }
+#symbol { font: inherit; font-weight: 600; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; cursor: pointer; }
 #price { font-variant-numeric: tabular-nums; }
 #price.stale { opacity: .45; }
 #price .up { color: var(--accent); }

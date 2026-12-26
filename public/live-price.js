@@ -1,15 +1,14 @@
-const URL = 'wss://fstream.binance.com/market/ws/xauusdt@ticker';
 const SILENT_MS = 60_000; // im lặng lâu hơn mức này coi như đứt kết nối
 
 /** Theo dõi giá qua socket. onChange({ price, changePercent, time }) khi có giá, onChange(null) khi mất kết nối. */
-export function watchPrice(onChange) {
+export function watchPrice(symbol, onChange) {
   let socket;
   let timer;
   let retries = 0;
   let stopped = false;
 
   function connect() {
-    socket = new WebSocket(URL);
+    socket = new WebSocket(`wss://fstream.binance.com/market/ws/${symbol.toLowerCase()}@ticker`);
     const mine = socket;
     const reconnect = () => {
       if (stopped || mine !== socket) return;

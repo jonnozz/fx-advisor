@@ -5,271 +5,271 @@ export const STATS = {
  "systems": {
   "1": {
    "all": {
-    "trades": 97,
-    "winRate": 57.7,
-    "avgR": 0.43,
-    "avgRBinance": 0.3,
-    "longestLosingStreak": 4
+    "trades": 61,
+    "winRate": 50.8,
+    "avgR": 0.47,
+    "avgRBinance": 0.4,
+    "longestLosingStreak": 5
    },
    "long": {
-    "trades": 36,
-    "winRate": 52.8,
-    "avgR": 0.3,
-    "avgRBinance": 0.18,
+    "trades": 22,
+    "winRate": 50,
+    "avgR": 0.34,
+    "avgRBinance": 0.27,
     "longestLosingStreak": 5
    },
    "short": {
-    "trades": 61,
-    "winRate": 60.7,
-    "avgR": 0.5,
-    "avgRBinance": 0.37,
-    "longestLosingStreak": 4
+    "trades": 39,
+    "winRate": 51.3,
+    "avgR": 0.54,
+    "avgRBinance": 0.47,
+    "longestLosingStreak": 5
    },
    "withTrend": {
-    "trades": 82,
-    "winRate": 58.5,
-    "avgR": 0.44,
-    "avgRBinance": 0.31,
-    "longestLosingStreak": 3
+    "trades": 53,
+    "winRate": 52.8,
+    "avgR": 0.52,
+    "avgRBinance": 0.45,
+    "longestLosingStreak": 4
    },
    "againstTrend": {
     "trades": 0
    },
    "sideways": {
-    "trades": 15,
-    "winRate": 53.3,
-    "avgR": 0.32,
-    "avgRBinance": 0.24,
-    "longestLosingStreak": 2
+    "trades": 8,
+    "winRate": 37.5,
+    "avgR": 0.13,
+    "avgRBinance": 0.06,
+    "longestLosingStreak": 3
    },
    "months": {
     "2025-12": [
-     5,
-     60,
-     0.48
+     2,
+     50,
+     0.6
     ],
     "2026-01": [
-     8,
-     87.5,
-     1.17
+     6,
+     83.3,
+     1.5
     ],
     "2026-02": [
-     11,
-     45.5,
-     0.12
+     6,
+     50,
+     0.29
     ],
     "2026-03": [
-     7,
-     71.4,
-     0.78
+     5,
+     40,
+     0.3
     ],
     "2026-04": [
      5,
      20,
-     -0.51
+     -0.34
     ],
     "2026-05": [
-     7,
-     57.1,
-     0.41
+     5,
+     60,
+     0.77
     ],
     "2026-06": [
-     12,
-     58.3,
-     0.44
+     8,
+     75,
+     1.24
     ],
     "2026-07": [
-     12,
-     50,
-     0.22
+     6,
+     16.7,
+     -0.51
     ],
     "2026-08": [
-     7,
-     57.1,
-     0.4
+     3,
+     66.7,
+     0.23
     ],
     "2026-09": [
-     4,
-     25,
-     -0.39
+     3,
+     33.3,
+     0.02
     ],
     "2026-10": [
-     7,
-     71.4,
-     0.76
+     5,
+     40,
+     0.28
     ],
     "2026-11": [
-     6,
-     100,
-     1.49
+     4,
+     75,
+     1.35
     ],
     "2026-12": [
-     6,
+     3,
      33.3,
-     -0.17
+     -0.4
     ]
    }
   },
   "2": {
    "all": {
-    "trades": 80,
-    "winRate": 51.3,
-    "avgR": 0.49,
-    "avgRBinance": 0.25,
-    "longestLosingStreak": 4
+    "trades": 70,
+    "winRate": 45.7,
+    "avgR": 0.44,
+    "avgRBinance": 0.27,
+    "longestLosingStreak": 7
    },
    "long": {
-    "trades": 29,
-    "winRate": 37.9,
-    "avgR": 0.04,
-    "avgRBinance": -0.27,
-    "longestLosingStreak": 4
+    "trades": 27,
+    "winRate": 33.3,
+    "avgR": -0.01,
+    "avgRBinance": -0.21,
+    "longestLosingStreak": 7
    },
    "short": {
-    "trades": 51,
-    "winRate": 58.8,
-    "avgR": 0.74,
-    "avgRBinance": 0.55,
+    "trades": 43,
+    "winRate": 53.5,
+    "avgR": 0.72,
+    "avgRBinance": 0.58,
     "longestLosingStreak": 4
    },
    "withTrend": {
-    "trades": 64,
-    "winRate": 45.3,
-    "avgR": 0.3,
-    "avgRBinance": 0.07,
+    "trades": 56,
+    "winRate": 42.9,
+    "avgR": 0.33,
+    "avgRBinance": 0.18,
     "longestLosingStreak": 7
    },
    "againstTrend": {
     "trades": 0
    },
    "sideways": {
-    "trades": 16,
-    "winRate": 75,
-    "avgR": 1.21,
-    "avgRBinance": 0.98,
-    "longestLosingStreak": 2
+    "trades": 14,
+    "winRate": 57.1,
+    "avgR": 0.86,
+    "avgRBinance": 0.64,
+    "longestLosingStreak": 5
    },
    "months": {
     "2025-12": [
      3,
      66.7,
-     0.47
+     0.45
     ],
     "2026-01": [
      10,
      40,
-     0.15
+     0.28
     ],
     "2026-02": [
-     9,
-     33.3,
-     -0.03
+     8,
+     12.5,
+     -0.6
     ],
     "2026-03": [
      3,
-     33.3,
-     -0.01
+     66.7,
+     1.22
     ],
     "2026-04": [
      5,
      40,
-     0.18
+     0.22
     ],
     "2026-05": [
-     6,
-     50,
-     0.48
+     5,
+     40,
+     0.31
     ],
     "2026-06": [
      6,
-     83.3,
-     1.48
+     50,
+     0.6
     ],
     "2026-07": [
-     11,
-     63.6,
-     0.88
+     8,
+     62.5,
+     0.98
     ],
     "2026-08": [
-     3,
-     33.3,
-     -0.11
+     2,
+     50,
+     0.58
     ],
     "2026-09": [
      6,
      50,
-     0.48
+     0.66
     ],
     "2026-10": [
      4,
      25,
-     -0.28
+     -0.23
     ],
     "2026-11": [
-     7,
-     71.4,
-     1.12
+     6,
+     66.7,
+     1.18
     ],
     "2026-12": [
-     7,
-     57.1,
-     0.67
+     4,
+     50,
+     0.57
     ]
    }
   },
   "3": {
    "all": {
-    "trades": 74,
-    "winRate": 48.6,
-    "avgR": 0.38,
-    "avgRBinance": 0.3,
-    "longestLosingStreak": 6
+    "trades": 63,
+    "winRate": 57.1,
+    "avgR": 0.41,
+    "avgRBinance": 0.36,
+    "longestLosingStreak": 5
    },
    "long": {
-    "trades": 30,
-    "winRate": 50,
-    "avgR": 0.4,
-    "avgRBinance": 0.31,
+    "trades": 24,
+    "winRate": 54.2,
+    "avgR": 0.28,
+    "avgRBinance": 0.23,
     "longestLosingStreak": 3
    },
    "short": {
-    "trades": 44,
-    "winRate": 47.7,
-    "avgR": 0.37,
-    "avgRBinance": 0.3,
-    "longestLosingStreak": 4
+    "trades": 39,
+    "winRate": 59,
+    "avgR": 0.49,
+    "avgRBinance": 0.44,
+    "longestLosingStreak": 3
    },
    "withTrend": {
-    "trades": 34,
-    "winRate": 55.9,
-    "avgR": 0.63,
-    "avgRBinance": 0.55,
-    "longestLosingStreak": 4
+    "trades": 31,
+    "winRate": 67.7,
+    "avgR": 0.72,
+    "avgRBinance": 0.67,
+    "longestLosingStreak": 3
    },
    "againstTrend": {
-    "trades": 20,
-    "winRate": 40,
-    "avgR": 0.04,
-    "avgRBinance": -0.05,
-    "longestLosingStreak": 4
+    "trades": 16,
+    "winRate": 43.8,
+    "avgR": -0.04,
+    "avgRBinance": -0.1,
+    "longestLosingStreak": 3
    },
    "sideways": {
-    "trades": 20,
-    "winRate": 45,
-    "avgR": 0.31,
-    "avgRBinance": 0.25,
-    "longestLosingStreak": 3
+    "trades": 16,
+    "winRate": 50,
+    "avgR": 0.25,
+    "avgRBinance": 0.2,
+    "longestLosingStreak": 2
    },
    "months": {
     "2025-12": [
      1,
      100,
-     1.99
+     1.56
     ],
     "2026-01": [
-     9,
-     66.7,
-     0.98
+     8,
+     87.5,
+     1.18
     ],
     "2026-02": [
      4,
@@ -278,160 +278,160 @@ export const STATS = {
     ],
     "2026-03": [
      7,
-     57.1,
-     0.71
+     42.9,
+     0.1
     ],
     "2026-04": [
      4,
      50,
-     0.33
+     0.21
     ],
     "2026-05": [
      4,
      0,
-     -1.01
+     -0.89
     ],
     "2026-06": [
-     7,
-     57.1,
-     0.55
+     6,
+     83.3,
+     1.03
     ],
     "2026-07": [
-     6,
-     33.3,
-     -0.32
-    ],
-    "2026-08": [
-     7,
-     85.7,
-     1.39
-    ],
-    "2026-09": [
-     7,
-     42.9,
+     5,
+     60,
      0.27
     ],
+    "2026-08": [
+     5,
+     80,
+     0.85
+    ],
+    "2026-09": [
+     6,
+     50,
+     0.29
+    ],
     "2026-10": [
-     8,
-     37.5,
-     0.1
+     5,
+     60,
+     0.52
     ],
     "2026-11": [
      5,
      80,
-     1.39
+     1.04
     ],
     "2026-12": [
-     5,
-     20,
-     -0.41
+     3,
+     33.3,
+     -0.16
     ]
    }
   },
   "4": {
    "all": {
-    "trades": 114,
-    "winRate": 52.6,
-    "avgR": 0.51,
-    "avgRBinance": 0.34,
-    "longestLosingStreak": 5
-   },
-   "long": {
-    "trades": 39,
-    "winRate": 56.4,
-    "avgR": 0.58,
-    "avgRBinance": 0.37,
+    "trades": 109,
+    "winRate": 59.6,
+    "avgR": 0.43,
+    "avgRBinance": 0.31,
     "longestLosingStreak": 4
    },
-   "short": {
-    "trades": 75,
-    "winRate": 50.7,
-    "avgR": 0.48,
+   "long": {
+    "trades": 38,
+    "winRate": 63.2,
+    "avgR": 0.46,
     "avgRBinance": 0.32,
-    "longestLosingStreak": 5
+    "longestLosingStreak": 3
+   },
+   "short": {
+    "trades": 71,
+    "winRate": 57.7,
+    "avgR": 0.42,
+    "avgRBinance": 0.3,
+    "longestLosingStreak": 4
    },
    "withTrend": {
-    "trades": 91,
-    "winRate": 53.8,
-    "avgR": 0.54,
-    "avgRBinance": 0.37,
-    "longestLosingStreak": 5
+    "trades": 86,
+    "winRate": 60.5,
+    "avgR": 0.43,
+    "avgRBinance": 0.31,
+    "longestLosingStreak": 4
    },
    "againstTrend": {
     "trades": 0
    },
    "sideways": {
     "trades": 23,
-    "winRate": 47.8,
-    "avgR": 0.41,
-    "avgRBinance": 0.23,
-    "longestLosingStreak": 3
+    "winRate": 56.5,
+    "avgR": 0.44,
+    "avgRBinance": 0.31,
+    "longestLosingStreak": 2
    },
    "months": {
     "2025-12": [
      4,
      75,
-     0.84
+     0.4
     ],
     "2026-01": [
      14,
-     64.3,
-     0.76
+     71.4,
+     0.59
     ],
     "2026-02": [
      3,
      100,
-     1.99
+     1.55
     ],
     "2026-03": [
      8,
      75,
-     1.24
+     0.84
     ],
     "2026-04": [
-     8,
-     50,
-     0.23
+     7,
+     57.1,
+     0.27
     ],
     "2026-05": [
      6,
-     66.7,
-     0.99
+     83.3,
+     0.94
     ],
     "2026-06": [
      11,
-     63.6,
-     0.89
+     72.7,
+     0.82
     ],
     "2026-07": [
-     13,
-     23.1,
-     -0.33
+     12,
+     25,
+     -0.35
     ],
     "2026-08": [
      11,
-     36.4,
-     0.06
+     45.5,
+     0.16
     ],
     "2026-09": [
      10,
-     30,
-     -0.12
+     50,
+     0.26
     ],
     "2026-10": [
-     10,
-     60,
-     0.77
+     7,
+     71.4,
+     0.71
     ],
     "2026-11": [
      8,
      75,
-     1.23
+     0.88
     ],
     "2026-12": [
      8,
      25,
-     -0.27
+     -0.37
     ]
    }
   },

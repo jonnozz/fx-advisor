@@ -1,0 +1,545 @@
+{
+ "updated": "2026-12-25",
+ "events": [
+  {
+   "time": "2025-12-10T19:00Z",
+   "type": "FOMC",
+   "result": "giảm 0,25 xuống 3,50-3,75%"
+  },
+  {
+   "time": "2025-12-16T13:30Z",
+   "type": "NFP",
+   "actual": 64,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2025-12-18T13:15Z",
+   "type": "ECB",
+   "result": "giữ 2,00%"
+  },
+  {
+   "time": "2025-12-18T13:30Z",
+   "type": "CPI",
+   "actual": 2.7,
+   "forecast": 3.1,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2025-12-19T03:00Z",
+   "type": "BOJ",
+   "result": "tăng lên 0,75%",
+   "approx": true
+  },
+  {
+   "time": "2026-01-09T13:30Z",
+   "type": "NFP",
+   "actual": 50,
+   "forecast": 66,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-01-13T13:30Z",
+   "type": "CPI",
+   "actual": 2.7,
+   "forecast": 2.7,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-01-23T03:00Z",
+   "type": "BOJ",
+   "result": "giữ 0,75%",
+   "approx": true
+  },
+  {
+   "time": "2026-01-28T19:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,50-3,75%"
+  },
+  {
+   "time": "2026-02-05T13:15Z",
+   "type": "ECB",
+   "result": "giữ 2,00%"
+  },
+  {
+   "time": "2026-02-11T13:30Z",
+   "type": "NFP",
+   "actual": 130,
+   "forecast": 70,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-02-13T13:30Z",
+   "type": "CPI",
+   "actual": 2.4,
+   "forecast": 2.5,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-03-06T13:30Z",
+   "type": "NFP",
+   "actual": -92,
+   "forecast": 59,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-03-11T12:30Z",
+   "type": "CPI",
+   "actual": 2.4,
+   "forecast": 2.4,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-03-18T18:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,50-3,75%"
+  },
+  {
+   "time": "2026-03-19T03:00Z",
+   "type": "BOJ",
+   "result": "giữ 0,75%",
+   "approx": true
+  },
+  {
+   "time": "2026-03-19T13:15Z",
+   "type": "ECB",
+   "result": "giữ 2,00%"
+  },
+  {
+   "time": "2026-04-03T12:30Z",
+   "type": "NFP",
+   "actual": 178,
+   "forecast": 65,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-04-10T12:30Z",
+   "type": "CPI",
+   "actual": 3.3,
+   "forecast": 3.3,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-04-28T03:00Z",
+   "type": "BOJ",
+   "result": "giữ 0,75%",
+   "approx": true
+  },
+  {
+   "time": "2026-04-29T18:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,50-3,75%"
+  },
+  {
+   "time": "2026-04-30T12:15Z",
+   "type": "ECB",
+   "result": "giữ 2,00%"
+  },
+  {
+   "time": "2026-05-08T12:30Z",
+   "type": "NFP",
+   "actual": 115,
+   "forecast": 65,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-05-12T12:30Z",
+   "type": "CPI",
+   "actual": 3.8,
+   "forecast": 3.7,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-06-05T12:30Z",
+   "type": "NFP",
+   "actual": 172,
+   "forecast": 85,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-06-10T12:30Z",
+   "type": "CPI",
+   "actual": 4.2,
+   "forecast": 4.2,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-06-11T12:15Z",
+   "type": "ECB",
+   "result": "tăng lên 2,25%"
+  },
+  {
+   "time": "2026-06-16T03:00Z",
+   "type": "BOJ",
+   "result": "tăng lên 1,00%",
+   "approx": true
+  },
+  {
+   "time": "2026-06-17T18:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,50-3,75%"
+  },
+  {
+   "time": "2026-07-02T12:30Z",
+   "type": "NFP",
+   "actual": 57,
+   "forecast": 114,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-07-14T12:30Z",
+   "type": "CPI",
+   "actual": 3.5,
+   "forecast": 3.8,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-07-23T12:15Z",
+   "type": "ECB",
+   "result": "giữ 2,25%"
+  },
+  {
+   "time": "2026-07-29T18:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,50-3,75%, 3 người muốn tăng"
+  },
+  {
+   "time": "2026-07-31T03:00Z",
+   "type": "BOJ",
+   "result": "giữ 1,00%",
+   "approx": true
+  },
+  {
+   "time": "2026-08-07T12:30Z",
+   "type": "NFP",
+   "actual": -23,
+   "forecast": 85,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-08-12T12:30Z",
+   "type": "CPI",
+   "actual": 3.4,
+   "forecast": 3.4,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-09-04T12:30Z",
+   "type": "NFP",
+   "actual": 162,
+   "forecast": 55,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-09-10T12:15Z",
+   "type": "ECB",
+   "result": "tăng lên 2,50%"
+  },
+  {
+   "time": "2026-09-11T12:30Z",
+   "type": "CPI",
+   "actual": 3.4,
+   "forecast": 3.4,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-09-16T18:00Z",
+   "type": "FOMC",
+   "result": "tăng 0,25 lên 3,75-4,00%"
+  },
+  {
+   "time": "2026-09-18T03:00Z",
+   "type": "BOJ",
+   "result": "tăng lên 1,25%",
+   "approx": true
+  },
+  {
+   "time": "2026-10-02T12:30Z",
+   "type": "NFP",
+   "actual": 29,
+   "forecast": 89,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-10-14T12:30Z",
+   "type": "CPI",
+   "actual": 3.7,
+   "forecast": 3.6,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-10-28T18:00Z",
+   "type": "FOMC",
+   "result": "giữ 3,75-4,00%"
+  },
+  {
+   "time": "2026-10-29T13:15Z",
+   "type": "ECB",
+   "result": "giữ 2,50%"
+  },
+  {
+   "time": "2026-10-30T03:00Z",
+   "type": "BOJ",
+   "result": "giữ 1,25%",
+   "approx": true
+  },
+  {
+   "time": "2026-11-06T13:30Z",
+   "type": "NFP",
+   "actual": 165,
+   "forecast": 65,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-11-10T13:30Z",
+   "type": "CPI",
+   "actual": 4.0,
+   "forecast": 3.9,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-12-04T13:30Z",
+   "type": "NFP",
+   "actual": -6,
+   "forecast": 92,
+   "unit": "nghìn việc làm"
+  },
+  {
+   "time": "2026-12-09T19:00Z",
+   "type": "FOMC",
+   "result": "tăng 0,25 lên 4,00-4,25%, báo hiệu còn tăng năm 2027"
+  },
+  {
+   "time": "2026-12-10T13:30Z",
+   "type": "CPI",
+   "actual": 3.7,
+   "forecast": 3.7,
+   "unit": "% so với cùng kỳ"
+  },
+  {
+   "time": "2026-12-17T13:15Z",
+   "type": "ECB",
+   "result": "tăng lên 2,75%"
+  },
+  {
+   "time": "2026-12-18T03:00Z",
+   "type": "BOJ",
+   "result": "tăng lên 1,50%",
+   "approx": true
+  },
+  {
+   "time": "2027-01-08T13:30Z",
+   "type": "NFP"
+  },
+  {
+   "time": "2027-01-13T13:30Z",
+   "type": "CPI"
+  },
+  {
+   "time": "2027-01-22T03:00Z",
+   "type": "BOJ",
+   "approx": true
+  },
+  {
+   "time": "2027-01-27T19:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-02-04T13:15Z",
+   "type": "ECB"
+  },
+  {
+   "time": "2027-02-05T13:30Z",
+   "type": "NFP"
+  },
+  {
+   "time": "2027-02-11T13:30Z",
+   "type": "CPI"
+  },
+  {
+   "time": "2027-03-17T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-04-28T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-06-09T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-07-28T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-09-15T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-10-27T18:00Z",
+   "type": "FOMC"
+  },
+  {
+   "time": "2027-11-17T19:00Z",
+   "type": "FOMC"
+  }
+ ],
+ "moves": [
+  {
+   "date": "2025-12-29",
+   "change": -4.1,
+   "reason": "Chốt lời sau đỉnh kỷ lục, sàn CME tăng tiền ký quỹ",
+   "source": "https://www.kitco.com/opinion/2025-12-29/precious-metals-retreat-record-highs-amid-profit-taking-and-margin-increases"
+  },
+  {
+   "date": "2026-01-28",
+   "change": 6.7,
+   "reason": "USD yếu, căng thẳng Mỹ-Iran, lo ngại chính sách Mỹ; vàng lập đỉnh gần 5.600",
+   "source": "https://www.morningstar.com/markets/gold-price-surges-above-5500-heres-why"
+  },
+  {
+   "date": "2026-01-30",
+   "change": -9.9,
+   "reason": "Trump chọn Kevin Warsh làm chủ tịch Fed, USD mạnh lên, chốt lời ồ ạt",
+   "source": "https://www.axios.com/2026/01/30/kevin-warsh-silver-price-today-gold"
+  },
+  {
+   "date": "2026-02-05",
+   "change": -6.2,
+   "reason": "Bán tháo tiếp sau đỉnh, CME tăng ký quỹ; không có một lý do duy nhất",
+   "source": "https://live.deutsche-boerse.com/news/gold-overdue-correction"
+  },
+  {
+   "date": "2026-02-06",
+   "change": 5.5,
+   "reason": "Hồi lại: USD yếu, Mỹ-Iran bắt đầu đàm phán ở Oman",
+   "source": "https://tradingeconomics.com/commodity/gold/news/523977"
+  },
+  {
+   "date": "2026-02-12",
+   "change": -2.8,
+   "reason": "Số việc làm Mỹ mạnh, giảm kỳ vọng Fed hạ lãi suất",
+   "source": "https://www.nationthailand.com/business/trading-investment/40062471"
+  },
+  {
+   "date": "2026-02-17",
+   "change": -2.6,
+   "reason": "USD mạnh, đàm phán Mỹ-Iran tiến triển, thanh khoản mỏng dịp nghỉ lễ",
+   "source": "https://www.nationthailand.com/business/trading-investment/40062656"
+  },
+  {
+   "date": "2026-03-03",
+   "change": -4.1,
+   "reason": "Chiến tranh Iran đẩy giá dầu, USD và lợi suất lên, giảm kỳ vọng hạ lãi suất",
+   "source": "https://www.kitco.com/news/off-the-wire/2026-03-03/gold-retreats-strong-dollar-delayed-rate-cut-expectations"
+  },
+  {
+   "date": "2026-03-18",
+   "change": -3.3,
+   "reason": "Fed giữ lãi suất và chỉ dự báo 1 lần giảm trong năm; dầu cao gây lo lạm phát",
+   "source": "https://www.scmp.com/business/commodities/article/3347473/gold-slides-hawkish-fed-and-strong-us-dollar-override-geopolitical-fears"
+  },
+  {
+   "date": "2026-03-19",
+   "change": -4.0,
+   "reason": "Tiếp tục bán sau Fed; tuần 16-20/3 là một trong những tuần giảm mạnh nhất nhiều thập kỷ",
+   "source": "https://www.kitco.com/news/article/2026-03-20/gold-sees-biggest-weekly-loss-six-years-faces-more-downside-inflation"
+  },
+  {
+   "date": "2026-03-20",
+   "change": -3.2,
+   "reason": "Lo lãi suất cao kéo dài vì giá dầu và xung đột Iran",
+   "source": "https://cointelegraph.com/news/gold-sees-biggest-weekly-fall-in-43-years"
+  },
+  {
+   "date": "2026-03-31",
+   "change": 4.0,
+   "reason": "Báo chí đưa tin Trump sẵn sàng kết thúc chiến dịch Iran",
+   "source": "https://www.usagold.com/gold-closes-worst-month-since-2008-with-a-rally-as-trump-signals-willingness-to-end-iran-campaign/"
+  },
+  {
+   "date": "2026-04-07",
+   "change": 3.7,
+   "reason": "Mỹ-Iran ngừng bắn 2 tuần, giảm lo lạm phát",
+   "source": "https://www.kitco.com/news/article/2026-04-07/gold-prices-jump-2-markets-react-us-iran-ceasefire-deal"
+  },
+  {
+   "date": "2026-06-05",
+   "change": -3.1,
+   "reason": "Việc làm Mỹ 172 nghìn, gấp đôi dự báo 85 nghìn; tăng cược Fed nâng lãi suất",
+   "source": "https://goldsilver.com/industry-news/goldsilver-news/may-cpi-printed-4-2-core-inflation-beat-so-why-did-the-gold-price-drop/"
+  },
+  {
+   "date": "2026-06-10",
+   "change": -4.1,
+   "reason": "CPI Mỹ lên 4,2%, cao nhất từ đầu 2023",
+   "source": "https://goldsilver.com/industry-news/goldsilver-news/may-cpi-printed-4-2-core-inflation-beat-so-why-did-the-gold-price-drop/"
+  },
+  {
+   "date": "2026-06-11",
+   "change": 4.3,
+   "reason": "Trump hủy kế hoạch không kích Iran, nói sắp có thỏa thuận",
+   "source": "https://www.mining.com/web/gold-price-jumps-after-trump-reverses-stance-on-iran-military-strikes/"
+  },
+  {
+   "date": "2026-08-05",
+   "change": 5.0,
+   "reason": "Hy vọng mở lại eo Hormuz, USD và lợi suất giảm, Trung Quốc mua mạnh",
+   "source": "https://investinglive.com/news/investinglive-asia-pacific-market-news-5-august-2026-gold-jumped-above-us-4130/"
+  },
+  {
+   "date": "2026-08-19",
+   "change": 4.1,
+   "reason": "Bộ Tài chính Mỹ tăng gấp đôi mua lại trái phiếu dài hạn, lợi suất và USD giảm",
+   "source": "https://www.brecorder.com/news/40435585/gold-surges-over-3-as-us-treasury-announcement-hurts-yields-dollar"
+  },
+  {
+   "date": "2026-08-28",
+   "change": -2.8,
+   "reason": "Chủ tịch Fed Warsh nói cứng ở Jackson Hole, tăng cược nâng lãi suất",
+   "source": "https://www.cnbc.com/2026/08/28/gold-slips-as-fed-chief-warshs-jackson-hole-speech-looms.html"
+  },
+  {
+   "date": "2026-09-01",
+   "change": -2.8,
+   "reason": "Lợi suất Mỹ cao nhất từ 01/2025, USD mạnh",
+   "source": "https://www.cnbc.com/2026/09/01/gold-muted-as-traders-await-us-jobs-data-monitor-mideast-tensions.html"
+  },
+  {
+   "date": "2026-09-28",
+   "change": -3.1,
+   "reason": "Dầu tăng mạnh, tăng cược Fed nâng lãi suất tiếp",
+   "source": "https://www.usagold.com/daily-precious-metals-market-report-september-28-2026/"
+  },
+  {
+   "date": "2026-10-30",
+   "change": -3.0,
+   "reason": "Chứng khoán Mỹ bán tháo, nhà đầu tư phải bán vàng",
+   "source": "https://www.kitco.com/news/article/2026-10-30/gold-falls-below-3900-silver-tumbles-wall-street-selloff-triggers"
+  },
+  {
+   "date": "2026-11-04",
+   "change": 3.2,
+   "reason": "Đảng Dân chủ thắng bầu cử giữa kỳ, USD và lợi suất giảm",
+   "source": "https://www.kitco.com/news/article/2026-11-04/gold-and-silver-surge-democratic-midterm-sweep-drives-dollar-yields-lower"
+  },
+  {
+   "date": "2026-11-18",
+   "change": -2.8,
+   "reason": "Biên bản Fed cho thấy còn muốn tăng lãi suất, USD cao nhất từ 04/2025",
+   "source": "https://www.nationthailand.com/business/trading-investment/40073658"
+  },
+  {
+   "date": "2026-11-19",
+   "change": -3.6,
+   "reason": "Chứng khoán giảm mạnh, bán vàng lấy tiền mặt, lo Fed tăng lãi suất",
+   "source": "https://www.kitco.com/news/article/2026-11-19/gold-falls-below-3650-silver-tumbles-fed-rate-concerns-pressure-metals"
+  },
+  {
+   "date": "2026-12-10",
+   "change": -4.1,
+   "reason": "Fed vừa tăng lãi suất và báo còn tăng; CPI lõi vẫn 2,9%",
+   "source": "https://www.cnbc.com/2026/12/10/gold-platinum-metals-federal-reserve.html"
+  }
+ ]
+}

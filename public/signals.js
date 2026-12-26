@@ -7,12 +7,13 @@ const HOLD = { '5m': 576, '15m': 384, '1h': 240 };
 const RECENT = 12;
 const WARM_UP = 250;
 
+// rr: target tính theo khoảng cách từ giá vào tới stop gốc của bộ. buffer: lùi stop thật thêm bấy nhiêu ATR14 để đỡ bị quét, target giữ nguyên.
 export const SYSTEMS = [
-  { id: 1, frame: '1h', videos: [28, 18, 20, 1, 21], base: 'channel', filters: ['trend4h', 'ema200', 'cmf'], rr: 1.5, name: 'Phá swing theo kênh MA20, thuận trend 4H' },
-  { id: 2, frame: '15m', videos: [36, 18, 20, 1, 6], base: 'abc', filters: ['trend4h', 'ema200', 'supertrends'], rr: 2, name: 'Mẫu ABC + RSI, thuận trend 4H' },
-  { id: 3, frame: '1h', videos: [8, 32, 56, 140, 6], base: 'engulfing', filters: ['pivot', 'volume', 'recentSupertrends'], rr: 2, name: 'Engulfing + pivot ngày + volume' },
-  { id: 4, frame: '15m', videos: [8, 56, 140, 18, 20], base: 'engulfing', filters: ['volume', 'trend4h', 'recentDonchian'], rr: 2, name: 'Engulfing sau cú phá Donchian, thuận trend 4H' },
-  { id: 5, frame: '5m', videos: [6, 18, 20, 14, 32], base: 'supertrends', filters: ['trend4h', 'macd4h', 'pivot'], rr: 1.5, name: '3 Supertrend, thuận trend 4H' },
+  { id: 1, frame: '1h', videos: [28, 18, 20, 1, 21], base: 'channel', filters: ['trend4h', 'ema200', 'cmf'], rr: 3, buffer: 1, name: 'Phá swing theo kênh MA20, thuận trend 4H' },
+  { id: 2, frame: '15m', videos: [36, 18, 20, 1, 6], base: 'abc', filters: ['trend4h', 'ema200', 'supertrends'], rr: 3, buffer: 1, name: 'Mẫu ABC + RSI, thuận trend 4H' },
+  { id: 3, frame: '1h', videos: [8, 32, 56, 140, 6], base: 'engulfing', filters: ['pivot', 'volume', 'recentSupertrends'], rr: 2, buffer: 1, name: 'Engulfing + pivot ngày + volume' },
+  { id: 4, frame: '15m', videos: [8, 56, 140, 18, 20], base: 'engulfing', filters: ['volume', 'trend4h', 'recentDonchian'], rr: 2, buffer: 1, name: 'Engulfing sau cú phá Donchian, thuận trend 4H' },
+  { id: 5, frame: '5m', videos: [6, 18, 20, 14, 32], base: 'supertrends', filters: ['trend4h', 'macd4h', 'pivot'], rr: 1.5, buffer: 0, name: '3 Supertrend, thuận trend 4H' },
 ];
 
 export const FILTER_NAMES = {
@@ -118,7 +119,7 @@ function analyseFrame(frame, rows, ctx) {
   const flow = sma(c.map((x, i) => (h[i] > l[i] ? ((x - l[i] - (h[i] - x)) / (h[i] - l[i])) * v[i] : 0)), 20);
   const st = [supertrend(h, l, c, 12, 3), supertrend(h, l, c, 10, 1), supertrend(h, l, c, 11, 2)];
   const all = c.map((_, i) => { const s = st[0].dirs[i] + st[1].dirs[i] + st[2].dirs[i]; return s === 3 ? 1 : s === -3 ? -1 : 0; });
-  const [dh, dl] = [highest(h, 96), lowest(l, 96)], a25 = atr(h, l, c, 25);
+  const [dh, dl] = [highest(h, 96), lowest(l, 96)], a25 = atr(h, l, c, 25), a14 = atr(h, l, c, 14);
   const lwti = ema(sma(c.map((x, i) => (i >= 25 ? x - c[i - 25] : 0)), 25).map((x, i) => (Number.isNaN(x) ? 0 : x / a25[i])), 20);
 
   const found = { channel: [], engulfing: [], supertrends: [], donchian: [], abc: [] };
@@ -156,38 +157,39 @@ function analyseFrame(frame, rows, ctx) {
     cmf: (i, s) => sign(flow[i]) === s, supertrends: (i, s) => all[i] === s, pivot: (i, s) => pivot[i] !== null && sign(c[i] - pivot[i]) === s,
     volume: (i) => v[i] > v20[i], recentSupertrends: nearSt, recentDonchian: nearDc,
   };
-  return { found, filters, big };
+  return { found, filters, big, a14 };
 }
 
 /** Lệnh đi tới đâu: vào ở giá mở nến kế, nến chạm cả stop lẫn target thì tính thua. */
-function follow(rows, frame, i, side, stop, rr) {
-  if (i + 1 >= rows.length) return { status: 'new', entry: rows[i][4], target: rows[i][4] + rr * (rows[i][4] - stop) };
-  const entry = rows[i + 1][1], risk = side * (entry - stop), target = entry + rr * (entry - stop);
-  if (risk <= entry * 0.0003) return null;
+function follow(rows, frame, i, side, base, rr, room) {
+  const stop = base - side * room;
+  if (i + 1 >= rows.length) return { status: 'new', entry: rows[i][4], stop, target: rows[i][4] + rr * (rows[i][4] - base) };
+  const entry = rows[i + 1][1], risk = side * (entry - stop), target = entry + rr * (entry - base);
+  if (side * (entry - base) <= entry * 0.0003) return null;
   const end = i + HOLD[frame];
   for (let j = i + 1; j <= Math.min(end, rows.length - 1); j++) {
     const [, open, high, low, close] = rows[j], worst = side > 0 ? low : high, best = side > 0 ? high : low;
-    if (side * (worst - stop) <= 0) { const exit = j === i + 1 || side * (open - stop) > 0 ? stop : open; return { status: 'lost', entry, target, exit, exitIndex: j, r: (side * (exit - entry)) / risk }; }
-    if (side * (best - target) >= 0) return { status: 'won', entry, target, exit: target, exitIndex: j, r: rr };
-    if (j === end && j < rows.length - 1) return { status: 'expired', entry, target, exit: close, exitIndex: j, r: (side * (close - entry)) / risk };
+    if (side * (worst - stop) <= 0) { const exit = j === i + 1 || side * (open - stop) > 0 ? stop : open; return { status: 'lost', entry, stop, target, exit, exitIndex: j, r: (side * (exit - entry)) / risk }; }
+    if (side * (best - target) >= 0) return { status: 'won', entry, stop, target, exit: target, exitIndex: j, r: (side * (target - entry)) / risk };
+    if (j === end && j < rows.length - 1) return { status: 'expired', entry, stop, target, exit: close, exitIndex: j, r: (side * (close - entry)) / risk };
   }
-  return { status: 'open', entry, target };
+  return { status: 'open', entry, stop, target };
 }
 
 /** candles: { '5m', '15m', '1h', '4h', '1d' }. Trả về kiểu thị trường, các lệnh và tình trạng bộ lọc hiện tại của từng bộ. */
 export function analyse(candles) {
   const ctx = context(candles['4h'], candles['1d']), frames = {};
   const systems = SYSTEMS.map((system) => {
-    const { frame, rr } = system, rows = candles[frame];
-    const { found, filters, big } = (frames[frame] ??= analyseFrame(frame, rows, ctx));
+    const { frame, rr, buffer } = system, rows = candles[frame];
+    const { found, filters, big, a14 } = (frames[frame] ??= analyseFrame(frame, rows, ctx));
     const trades = [];
     let busy = -1;
     for (const { i, side, stop } of found[system.base]) {
       if (i < busy || !system.filters.every((f) => filters[f](i, side))) continue;
-      const result = follow(rows, frame, i, side, stop, rr);
+      const result = follow(rows, frame, i, side, stop, rr, buffer * a14[i]);
       if (!result) continue;
       busy = result.exitIndex ?? Infinity; // còn lệnh đang chạy thì bộ này không vào thêm
-      trades.push({ time: rows[i][0] + FRAMES[frame], side, stop, regime: regimeOf(big[i]), ...result, exitTime: result.exitIndex && rows[result.exitIndex][0] + FRAMES[frame] });
+      trades.push({ time: rows[i][0] + FRAMES[frame], side, regime: regimeOf(big[i]), ...result, exitTime: result.exitIndex && rows[result.exitIndex][0] + FRAMES[frame] });
     }
     const i = rows.length - 1;
     const now = Object.fromEntries([1, -1].map((s) => [s, { passed: system.filters.filter((f) => filters[f](i, s)), missing: system.filters.filter((f) => !filters[f](i, s)) }]));

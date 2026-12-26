@@ -1,4 +1,5 @@
-// Công cụ để DeepSeek tự đọc dữ liệu XAUUSDT đã lưu.
+// Công cụ để DeepSeek tự đọc dữ liệu đã lưu của mã đang chọn.
+import { loadEvents } from './events.js';
 import { INDICATOR_FIELDS, indicators } from './indicators.js';
 import { INTERVALS } from './market.js';
 
@@ -21,24 +22,31 @@ const tool = (name, description, properties, required) => ({
   function: { name, description, parameters: { type: 'object', properties, required } },
 });
 
-export const TOOLS = [
-  tool('get_candles', 'Nến XAUUSDT đã đóng (giá, volume), kèm indicator nếu cần: MA, EMA, Bollinger, RSI, MACD, KDJ, ATR, Williams %R, volume MA. Khoảng thời gian dài thì dùng khung lớn.', {
+const BTC_MOVES = 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB từ 12/2025 kèm kết quả so với dự báo. Không có lý do biến động của BTC. Dữ liệu nhập tay tới ngày updated, không phải tin trực tiếp.';
+
+/** Tín hiệu và lý do các ngày chạy mạnh chỉ có cho vàng. */
+export const toolsFor = (symbol) => [
+  tool('get_candles', `Nến ${symbol} đã đóng (giá, volume), kèm indicator nếu cần: MA, EMA, Bollinger, RSI, MACD, KDJ, ATR, Williams %R, volume MA. Khoảng thời gian dài thì dùng khung lớn.`, {
     interval: { type: 'string', enum: Object.keys(INTERVALS) },
     ...range,
     indicators: { type: 'boolean', description: 'Kèm indicator, mặc định false' },
   }, ['interval']),
-  tool('get_stats', 'Số liệu phái sinh XAUUSDT mỗi 5 phút: giá mark/index/premium, open interest, tỷ lệ long/short, taker mua/bán, basis; riêng funding theo từng kỳ.', {
+  tool('get_stats', `Số liệu phái sinh ${symbol} mỗi 5 phút: giá mark/index/premium, open interest, tỷ lệ long/short, taker mua/bán, basis; riêng funding theo từng kỳ.`, {
     type: { type: 'string', enum: Object.keys(STATS) },
     ...range,
     every: { type: 'integer', description: 'Chỉ lấy 1 dòng mỗi n dòng để xem khoảng dài hơn, vd. 12 = mỗi giờ. Mặc định 1' },
   }, ['type']),
-  tool('get_signals', 'Kiểu thị trường hiện tại (trend tăng, trend giảm, đi ngang) và tín hiệu của 5 bộ kết hợp: giá vào, stop, target, bộ lọc đang đạt/thiếu, kết quả backtest. Luôn gọi khi được hỏi nên mua/bán, có tín hiệu không, hay nên dùng chiến lược nào.', {}, []),
+  ...(symbol === 'XAUUSDT' ? [tool('get_signals', 'Kiểu thị trường hiện tại (trend tăng, trend giảm, đi ngang) và tín hiệu của 5 bộ kết hợp: giá vào, stop, target, bộ lọc đang đạt/thiếu, kết quả backtest. Luôn gọi khi được hỏi nên mua/bán, có tín hiệu không, hay nên dùng chiến lược nào.', {}, [])] : []),
   tool('read_strategies', 'Tra ghi chú 165 video chiến lược TradingLab. Dùng ít nhất một tham số.', {
     videos: { type: 'array', items: { type: 'integer' }, description: 'Số video, tối đa 6; trả về luật đầy đủ' },
     group: { type: 'string', enum: [...'ABCDEFGHIJKL'], description: 'A quét thanh khoản+FVG, B AMD/phiên, C supply/demand, D FVG/Fibonacci, E phá giả, F thuận trend bằng indicator, G đảo chiều, H breakout, I volume profile, J bộ lọc, K quản lý vốn, L không dùng cho vàng; trả về danh sách rút gọn' },
     keyword: { type: 'string', description: 'Từ khóa, vd. supertrend; trả về danh sách rút gọn' },
   }, []),
-  tool('get_snapshot', 'Giá đang chạy (livePrice, ưu tiên dùng), thay đổi 24h, funding hiện tại và open interest hiện tại của XAUUSDT.', {}, []),
+  tool('get_events', symbol !== 'XAUUSDT' ? BTC_MOVES : 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB kèm kết quả so với dự báo, và lý do những ngày vàng chạy mạnh nhất từ 12/2025. Gọi khi hỏi vì sao giá chạy, tin tức, lãi suất, địa chính trị, hoặc sắp có tin gì. Dữ liệu nhập tay tới ngày updated, không phải tin trực tiếp.', {
+    from: { type: 'string', description: 'Ngày đầu, vd. 2026-06-01' },
+    to: { type: 'string', description: 'Ngày cuối, vd. 2026-06-30' },
+  }, []),
+  tool('get_snapshot', `Giá đang chạy (livePrice, ưu tiên dùng), thay đổi 24h, funding hiện tại và open interest hiện tại của ${symbol}.`, {}, []),
 ];
 
 const vnTime = (ms) => new Date(ms + VN_OFFSET).toISOString().slice(0, 16);
@@ -66,9 +74,10 @@ const loadStrategies = () =>
   }));
 
 /** getLivePrice(): giá đang chạy qua socket, null nếu mất kết nối. getSignals(): bản tóm tắt tín hiệu. */
-export function createToolRunner(market, getLivePrice, getSignals) {
+export function createToolRunner(symbol, market, getLivePrice, getSignals) {
   const tools = {
     async get_signals() {
+      if (symbol !== 'XAUUSDT') throw new Error(`chưa có tín hiệu cho ${symbol}`);
       return JSON.stringify(await getSignals());
     },
     async read_strategies({ videos, group, keyword }) {
@@ -78,6 +87,10 @@ export function createToolRunner(market, getLivePrice, getSignals) {
       if (!group && !word) throw new Error('cần videos, group hoặc keyword');
       const found = all.filter((s) => (!group || s.group === group) && (!word || JSON.stringify(s).toLowerCase().includes(word)));
       return JSON.stringify(found.slice(0, 40).map(({ n, name, group: g, timeframe, summary }) => ({ n, name, group: g, timeframe, summary })));
+    },
+    async get_events({ from = '', to = '9999' }) {
+      const { updated, events, moves } = await loadEvents(), inside = (d) => d >= from && d <= to;
+      return JSON.stringify({ updated, events: events.filter((e) => inside(e.time.slice(0, 10))).map((e) => ({ ...e, time: vnTime(Date.parse(e.time)) })), ...(symbol === 'XAUUSDT' && { moves: moves.filter((m) => inside(m.date)) }) });
     },
     async get_candles({ interval, count, end, indicators: withIndicators }) {
       if (!Object.hasOwn(INTERVALS, interval)) throw new Error('interval không hợp lệ');

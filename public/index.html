@@ -22,7 +22,11 @@
   <main id="chat" hidden>
     <header>
       <strong>FX Advisor</strong>
-      <span id="price" class="stale" title="Giá XAUUSDT trực tiếp từ Binance, thay đổi 24h">XAUUSDT <b id="price-value">…</b> <small id="price-change"></small></span>
+      <select id="symbol" aria-label="Chọn mã">
+        <option>XAUUSDT</option>
+        <option>BTCUSDT</option>
+      </select>
+      <span id="price" class="stale" title="Giá trực tiếp từ Binance, thay đổi 24h"><b id="price-value">…</b> <small id="price-change"></small></span>
       <small id="sync-status"></small>
       <span>
         <button id="notify" class="quiet" type="button" hidden>Bật báo tín hiệu</button>

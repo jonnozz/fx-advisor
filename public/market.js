@@ -1,11 +1,10 @@
-// Lấy dữ liệu XAUUSDT từ public API của Binance Futures và lưu phần còn thiếu.
+// Lấy dữ liệu XAUUSDT và BTCUSDT từ public API của Binance Futures và lưu phần còn thiếu.
 // Dùng chung cho trình duyệt (market-store.js) và lần nạp đầu (scripts/backfill.mjs).
 
 import { archiveRows } from './market-archive.js';
 
-export const SYMBOL = 'XAUUSDT';
 const API = 'https://fapi.binance.com';
-export const LISTED_AT = 1765440300000; // 2025-12-11T08:05Z
+const DETAIL_FROM = 1765440300000; // 2025-12-11T08:05Z, lúc XAUUSDT lên sàn
 const MIN = 60_000;
 const DAY = 1440 * MIN;
 
@@ -18,21 +17,21 @@ export const INTERVALS = {
 const OHLC = ['time', 'open', 'high', 'low', 'close'];
 const CANDLE = [...OHLC, 'volume', 'quoteVolume', 'trades', 'takerBuyVolume', 'takerBuyQuoteVolume'];
 
-function klineStream(name, path, symbolParam, interval, withVolume) {
+function klineStream(symbol, name, path, symbolParam, interval, withVolume) {
   return {
     name,
     step: INTERVALS[interval],
     fields: withVolume ? CANDLE : OHLC,
     span: 1500 * INTERVALS[interval],
     limit: 1500,
-    path: `${path}?${symbolParam}=${SYMBOL}&interval=${interval}`,
+    path: `${path}?${symbolParam}=${symbol}&interval=${interval}`,
     closed: (raw, now) => raw[6] < now,
     row: (raw) => (withVolume ? [0, 1, 2, 3, 4, 5, 7, 8, 9, 10] : [0, 1, 2, 3, 4]).map((i) => Number(raw[i])),
   };
 }
 
 /** old(from, end): lấy phần cũ hơn 30 ngày, trả về dòng cùng định dạng. */
-function statStream(name, endpoint, fields, old, query = `symbol=${SYMBOL}`) {
+function statStream(name, endpoint, fields, old, query) {
   return {
     name,
     step: 5 * MIN,
@@ -50,33 +49,33 @@ const RATIO = ['longShortRatio', 'longAccount', 'shortAccount'];
 const API_KEEPS = 30 * DAY - 60 * MIN; // /futures/data chỉ giữ 30 ngày
 const round4 = (x) => Number(x.toFixed(4));
 
-const oldRatio = (column) => async (from, end) =>
-  (await archiveRows(SYMBOL, from, end))
+const oldRatio = (symbol, column) => async (from, end) =>
+  (await archiveRows(symbol, from, end))
     .filter((r) => Number(r[column]) > 0)
     .map((r) => {
       const ratio = Number(r[column]);
       return [r.time, round4(ratio), round4(ratio / (1 + ratio)), round4(1 / (1 + ratio))];
     });
 
-const oldOpenInterest = async (from, end) =>
-  (await archiveRows(SYMBOL, from, end))
+const oldOpenInterest = (symbol) => async (from, end) =>
+  (await archiveRows(symbol, from, end))
     .filter((r) => Number(r.sum_open_interest) > 0)
     .map((r) => [r.time, Number(r.sum_open_interest), Number(r.sum_open_interest_value)]);
 
-const candles5m = (path, from, end) => binance(`${path}=${SYMBOL}&interval=5m&startTime=${from}&endTime=${end}&limit=500`);
+const candles5m = (path, symbol, from, end) => binance(`${path}=${symbol}&interval=5m&startTime=${from}&endTime=${end}&limit=500`);
 
 // Taker và basis suy ra được từ nến 5m nên không cần kho lịch sử.
-const oldTaker = async (from, end) =>
-  (await candles5m('/fapi/v1/klines?symbol', from, end)).map((k) => {
+const oldTaker = (symbol) => async (from, end) =>
+  (await candles5m('/fapi/v1/klines?symbol', symbol, from, end)).map((k) => {
     const buy = Number(k[9]);
     const sell = Number((k[5] - buy).toFixed(4));
     return [k[0], sell ? round4(buy / sell) : 0, buy, sell];
   });
 
-const oldBasis = async (from, end) => {
+const oldBasis = (symbol) => async (from, end) => {
   const [futures, index] = await Promise.all([
-    candles5m('/fapi/v1/klines?symbol', from, end),
-    candles5m('/fapi/v1/indexPriceKlines?pair', from, end),
+    candles5m('/fapi/v1/klines?symbol', symbol, from, end),
+    candles5m('/fapi/v1/indexPriceKlines?pair', symbol, from, end),
   ]);
   const indexOpen = new Map(index.map((k) => [k[0], Number(k[1])]));
   return futures
@@ -88,28 +87,46 @@ const oldBasis = async (from, end) => {
     });
 };
 
-export const STREAMS = [
-  ...Object.keys(INTERVALS).map((i) => klineStream(`kline_${i}`, '/fapi/v1/klines', 'symbol', i, true)),
-  klineStream('mark_5m', '/fapi/v1/markPriceKlines', 'symbol', '5m', false),
-  klineStream('index_5m', '/fapi/v1/indexPriceKlines', 'pair', '5m', false),
-  klineStream('premium_5m', '/fapi/v1/premiumIndexKlines', 'symbol', '5m', false),
-  statStream('openInterest_5m', 'openInterestHist', ['sumOpenInterest', 'sumOpenInterestValue'], oldOpenInterest),
-  statStream('topTraderAccounts_5m', 'topLongShortAccountRatio', RATIO, oldRatio('count_toptrader_long_short_ratio')),
-  statStream('topTraderPositions_5m', 'topLongShortPositionRatio', RATIO, oldRatio('sum_toptrader_long_short_ratio')),
-  statStream('globalAccounts_5m', 'globalLongShortAccountRatio', RATIO, oldRatio('count_long_short_ratio')),
-  statStream('takerVolume_5m', 'takerlongshortRatio', ['buySellRatio', 'buyVol', 'sellVol'], oldTaker),
-  statStream('basis_5m', 'basis', ['futuresPrice', 'indexPrice', 'basis', 'basisRate'], oldBasis, `pair=${SYMBOL}&contractType=TRADIFI_PERPETUAL`),
+const streamsOf = (symbol, contractType) => [
+  ...Object.keys(INTERVALS).map((i) => klineStream(symbol, `kline_${i}`, '/fapi/v1/klines', 'symbol', i, true)),
+  klineStream(symbol, 'mark_5m', '/fapi/v1/markPriceKlines', 'symbol', '5m', false),
+  klineStream(symbol, 'index_5m', '/fapi/v1/indexPriceKlines', 'pair', '5m', false),
+  klineStream(symbol, 'premium_5m', '/fapi/v1/premiumIndexKlines', 'symbol', '5m', false),
+  statStream('openInterest_5m', 'openInterestHist', ['sumOpenInterest', 'sumOpenInterestValue'], oldOpenInterest(symbol), `symbol=${symbol}`),
+  statStream('topTraderAccounts_5m', 'topLongShortAccountRatio', RATIO, oldRatio(symbol, 'count_toptrader_long_short_ratio'), `symbol=${symbol}`),
+  statStream('topTraderPositions_5m', 'topLongShortPositionRatio', RATIO, oldRatio(symbol, 'sum_toptrader_long_short_ratio'), `symbol=${symbol}`),
+  statStream('globalAccounts_5m', 'globalLongShortAccountRatio', RATIO, oldRatio(symbol, 'count_long_short_ratio'), `symbol=${symbol}`),
+  statStream('takerVolume_5m', 'takerlongshortRatio', ['buySellRatio', 'buyVol', 'sellVol'], oldTaker(symbol), `symbol=${symbol}`),
+  statStream('basis_5m', 'basis', ['futuresPrice', 'indexPrice', 'basis', 'basisRate'], oldBasis(symbol), `pair=${symbol}&contractType=${contractType}`),
   {
     name: 'funding',
     step: 60 * MIN,
     fields: ['time', 'fundingRate', 'markPrice'],
     span: 40 * DAY,
     limit: 1000,
-    path: `/fapi/v1/fundingRate?symbol=${SYMBOL}`,
+    path: `/fapi/v1/fundingRate?symbol=${symbol}`,
     closed: () => true,
     row: (raw) => [raw.fundingTime, Number(raw.fundingRate), Number(raw.markPrice)],
   },
 ];
+
+/**
+ * Nến từ 15m và funding lấy từ lúc mã lên sàn. Nến nhỏ hơn và số liệu 5 phút chỉ lấy từ DETAIL_FROM,
+ * vì riêng nến 1m của BTC từ 2019 đã chiếm phần lớn 1 GiB miễn phí của Firestore.
+ * Lùi thêm một khoảng vì nến đầu tiên của khung lớn mở trước giờ niêm yết.
+ */
+function createMarket(symbol, listedAt, contractType) {
+  const streams = streamsOf(symbol, contractType).map((s) => {
+    const full = s.name === 'funding' || (s.name.startsWith('kline_') && s.step >= 15 * MIN);
+    return { ...s, since: (full ? listedAt : Math.max(listedAt, DETAIL_FROM)) - s.step - 1 };
+  });
+  return { symbol, streams };
+}
+
+export const MARKETS = {
+  XAUUSDT: createMarket('XAUUSDT', DETAIL_FROM, 'TRADIFI_PERPETUAL'),
+  BTCUSDT: createMarket('BTCUSDT', 1567965300000, 'PERPETUAL'), // 2019-09-08T17:55Z
+};
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -134,8 +151,7 @@ export const chunkStart = (stream, time) => Math.floor(time / chunkSpan(stream))
 
 async function syncStream(stream, cursor, now, store) {
   if (cursor !== undefined && cursor + stream.step > now) return 0;
-  // Nến đầu tiên của khung lớn mở trước giờ niêm yết (vd. nến ngày mở 00:00 UTC), nên lùi lại một khoảng.
-  let since = cursor ?? LISTED_AT - stream.step - 1;
+  let since = cursor ?? stream.since;
   let from = since + 1;
   let added = 0;
 
@@ -169,14 +185,14 @@ export const mergeByTime = (old, fresh) =>
 
 /**
  * Đọc mốc cuối của từng loại dữ liệu trong store rồi chỉ lấy phần sau mốc đó.
- * store: { getCursors(), mergeRows(stream, start, rows), setCursor(stream, time), setSnapshot(data) }
+ * market: một mục của MARKETS. store: { getCursors(), mergeRows(stream, start, rows), setCursor(stream, time), setSnapshot(data) }
  */
-export async function sync(store, { onProgress = () => {} } = {}) {
+export async function sync({ symbol, streams }, store, { onProgress = () => {} } = {}) {
   const cursors = await store.getCursors();
   const { serverTime: now } = await binance('/fapi/v1/time');
   const added = {};
   const errors = [];
-  const queue = [...STREAMS];
+  const queue = [...streams];
   await Promise.all(
     Array.from({ length: 6 }, async () => {
       for (let s; (s = queue.shift()); ) {
@@ -190,7 +206,7 @@ export async function sync(store, { onProgress = () => {} } = {}) {
     }),
   );
   const [ticker, premium, openInterest] = await Promise.all(
-    ['/fapi/v1/ticker/24hr', '/fapi/v1/premiumIndex', '/fapi/v1/openInterest'].map((p) => binance(`${p}?symbol=${SYMBOL}`)),
+    ['/fapi/v1/ticker/24hr', '/fapi/v1/premiumIndex', '/fapi/v1/openInterest'].map((p) => binance(`${p}?symbol=${symbol}`)),
   );
   await store.setSnapshot({ time: now, ticker, premium, openInterest });
   if (errors.length) throw new AggregateError(errors, errors.map((e) => e.message).join('; '));

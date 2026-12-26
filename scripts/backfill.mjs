@@ -1,9 +1,12 @@
-// Nạp toàn bộ lịch sử XAUUSDT vào Firestore. Dừng giữa chừng thì chạy lại, nó tiếp tục từ mốc đã lưu.
+// Nạp lịch sử vào Firestore. Dùng: npm run backfill -- BTCUSDT (bỏ trống = XAUUSDT). Dừng giữa chừng thì chạy lại, nó tiếp tục từ mốc đã lưu.
 import { api, projectId } from './google.mjs';
-import { STREAMS, SYMBOL, mergeByTime, sync } from '../public/market.js';
+import { MARKETS, mergeByTime, sync } from '../public/market.js';
+
+const market = MARKETS[process.argv[2] ?? 'XAUUSDT'];
+if (!market) throw new Error(`Chỉ có: ${Object.keys(MARKETS).join(', ')}`);
 
 const host = process.env.FIRESTORE_EMULATOR_HOST;
-const root = `${host ? `http://${host}` : 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents/market/${SYMBOL}`;
+const root = `${host ? `http://${host}` : 'https://firestore.googleapis.com'}/v1/projects/${projectId}/databases/(default)/documents/market/${market.symbol}`;
 
 const encode = (v) => {
   if (typeof v === 'string') return { stringValue: v };
@@ -34,6 +37,6 @@ const store = {
   setSnapshot: (snapshot) => patch(root, { snapshot }, ['snapshot']),
 };
 
-await patch(root, { fields: Object.fromEntries(STREAMS.map((s) => [s.name, s.fields])) }, ['fields']);
-await sync(store, { onProgress: (name, n) => console.log(`${name}: +${n}`) });
-console.log(`Xong, đã lưu ${total} dòng.`);
+await patch(root, { fields: Object.fromEntries(market.streams.map((s) => [s.name, s.fields])) }, ['fields']);
+await sync(market, store, { onProgress: (name, n) => console.log(`${name}: +${n}`) });
+console.log(`Xong ${market.symbol}, đã lưu ${total} dòng.`);

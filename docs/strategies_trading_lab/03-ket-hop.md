@@ -23,6 +23,33 @@ Giai đoạn 1 (tới 25/07/2026) dùng để tìm, giai đoạn 2 (từ 26/07/2
 
 **Cảnh báo:** 5 bộ này được chọn sau khi đã nhìn cả hai giai đoạn, giữa hàng nghìn cách ghép, nên con số chắc chắn đẹp hơn thực tế. Xem đây là danh sách ứng viên để chạy demo, không phải bằng chứng có lời.
 
+### Từng bộ trên từng khung
+
+Cả 5 bộ chạy trên cả 3 khung, từ 11/12/2025 đến 25/12/2026. Dòng in đậm là khung app đang dùng. Thắng/thua tính sau phí sàn FX.
+
+| Bộ | Khung | Số lệnh | Thắng | Thua | Tỉ lệ thắng | R mỗi lệnh, phí sàn FX | R mỗi lệnh, phí Binance |
+|---|---|---|---|---|---|---|---|
+| 1 | 5m | 966 | 403 | 563 | 41.7% | -0.02 | -0.49 |
+| 1 | 15m | 367 | 160 | 207 | 43.6% | +0.06 | -0.22 |
+| **1** | **1h** | **97** | **56** | **41** | **57.7%** | **+0.43** | **+0.30** |
+| 2 | 5m | 200 | 72 | 128 | 36.0% | +0.02 | -0.32 |
+| **2** | **15m** | **80** | **41** | **39** | **51.3%** | **+0.49** | **+0.25** |
+| 2 | 1h | 17 | 8 | 9 | 47.1% | +0.40 | +0.30 |
+| 3 | 5m | 709 | 256 | 453 | 36.1% | -0.00 | -0.44 |
+| 3 | 15m | 267 | 115 | 152 | 43.1% | +0.22 | -0.01 |
+| **3** | **1h** | **74** | **36** | **38** | **48.6%** | **+0.38** | **+0.30** |
+| 4 | 5m | 276 | 121 | 155 | 43.8% | +0.23 | -0.12 |
+| **4** | **15m** | **114** | **60** | **54** | **52.6%** | **+0.51** | **+0.34** |
+| 4 | 1h | 32 | 11 | 21 | 34.4% | +0.02 | -0.04 |
+| **5** | **5m** | **547** | **260** | **287** | **47.5%** | **+0.14** | **-0.22** |
+| 5 | 15m | 221 | 103 | 118 | 46.6% | +0.13 | -0.08 |
+| 5 | 1h | 85 | 42 | 43 | 49.4% | +0.21 | +0.10 |
+
+- **Khung được in đậm là khung chọn sau khi đã thấy kết quả.** Bộ 1 và 4 tụt mạnh khi đổi khung, nên con số in đậm có phần do may.
+- **Không bộ nào có lời với phí Binance ở khung 5m.**
+- **Bộ 2 và 4 ở khung 1h chỉ có 17 và 32 lệnh**, quá ít để tin tỉ lệ thắng.
+- **Chưa test vào lệnh ở 1m, 3m, 30m, 2h, 4H, 1D.** 4H và 1D chỉ dùng làm bộ lọc.
+
 ### Luật từng bộ (long; short làm ngược lại)
 
 **Bộ 1, 1h.** Giá nằm trên kênh MA20 high/low và nến đóng cửa vượt swing high gần nhất. Lọc: EMA50 trên EMA200 ở 4H, giá trên EMA200 ở 1h, Chaikin Money Flow 20 trên 0. Stop ở MA20 của giá low, target 1,5R.
@@ -34,6 +61,21 @@ Giai đoạn 1 (tới 25/07/2026) dùng để tìm, giai đoạn 2 (từ 26/07/2
 **Bộ 4, 15m.** Tín hiệu engulfing như bộ 3. Lọc: trong 12 nến gần nhất có tín hiệu phá Donchian 96 kèm LWTI và volume, volume trên MA20, trend 4H tăng. Stop và target như bộ 3.
 
 **Bộ 5, 5m.** 3 Supertrend cùng chuyển xanh. Lọc: trend 4H tăng, MACD 4H trên signal, giá trên pivot P ngày. Stop ở đường Supertrend 12/3, target 1,5R. Nhiều lệnh nhất nhưng chỉ có lời khi phí rất thấp.
+
+### Luật SL/TP app đang dùng
+
+Điểm vào giữ nguyên. Với bộ 1–4, SL lùi thêm 1 ATR14 của khung vào lệnh so với stop gốc ở trên, còn TP giữ theo stop gốc: 3 lần khoảng cách đó ở bộ 1 và 2, 2 lần ở bộ 3 và 4. Vì SL rộng hơn nên SL:TP thật thấp hơn 1:3 và 1:2. Bộ 5 không đổi. **Các bảng khác trong tài liệu này dùng luật gốc.**
+
+Gộp mọi cách dời giờ bắt đầu nến, phí Binance, chưa bỏ lệnh ngược trend. Nhiều lệnh trùng cùng một cú chạy giá. Khoảng 95% tính bằng bootstrap theo tuần.
+
+| Bộ | SL:TP thật, trung bình | Số lệnh | Tỉ lệ thắng cũ → mới | R mỗi lệnh cũ → mới | Khoảng 95% của R mới | R mới GĐ1 / GĐ2 |
+|---|---|---|---|---|---|---|
+| 1 | 1:2,1 | 865 | 51.8% → 46.1% | +0.10 → +0.27 | -0.02 đến +0.58 | +0.32 / +0.20 |
+| 2 | 1:2,2 | 213 | 48.5% → 46.5% | +0.17 → +0.28 | -0.04 đến +0.59 | +0.22 / +0.39 |
+| 3 | 1:1,6 | 823 | 46.8% → 54.3% | +0.24 → +0.27 | +0.09 đến +0.45 | +0.28 / +0.26 |
+| 4 | 1:1,5 | 320 | 47.3% → 55.0% | +0.18 → +0.20 | +0.04 đến +0.36 | +0.35 / +0.03 |
+
+Mức 1 ATR và tỉ lệ TP được chọn trên chính dữ liệu này, nên kết quả vẫn lạc quan.
 
 ### Định nghĩa chính xác
 
@@ -75,7 +117,7 @@ Từng bộ theo hoàn cảnh: tỉ lệ thắng, R mỗi lệnh, (số lệnh),
 | 4 | 53.8%, +0.54 (91) | 47.8%, +0.41 (23) | không có lệnh | 5 |
 | 5 | 47.9%, +0.15 (447) | 46%, +0.09 (100) | không có lệnh | 11 |
 
-**Luật app đang dùng:** có trend thì chỉ báo lệnh thuận trend, rủi ro tối đa 1% vốn. Đi ngang vẫn báo nhưng giảm còn 0,5%. Ngược trend thì bỏ. Bộ 5 không tự báo vì lỗ với phí Binance.
+**Luật app đang dùng:** có trend thì chỉ báo lệnh thuận trend, đi ngang giảm nửa rủi ro, ngược trend thì bỏ. Rủi ro tối đa mỗi lệnh: bộ 3 là 1% vốn, bộ 1 và 2 là 0,5%. Bộ 4 và 5 chỉ theo dõi: bộ 4 gần hết lời từ cuối tháng 7/2026, bộ 5 lỗ với phí Binance.
 
 ### Thử cho máy tự chọn chiến lược
 
@@ -211,6 +253,8 @@ python research/backtest.py /tmp/xau ket-qua-fx.json fx
 python research/backtest.py /tmp/xau ket-qua-binance.json binance
 python research/regime.py /tmp/xau ket-qua-regime.json fx
 node research/backtest-systems.mjs /tmp/xau   # 5 bộ, bằng đúng code của app
+node research/by-timeframe.mjs /tmp/xau       # 5 bộ trên từng khung 5m, 15m, 1h
+node research/report.mjs /tmp/xau             # báo cáo chuẩn: 04-bao-cao-backtest.md và trades.csv
 ```
 
 Toàn bộ kết quả: [research/results.csv](../../research/results.csv)

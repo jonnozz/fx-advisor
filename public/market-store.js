@@ -1,5 +1,5 @@
 import { doc, getDoc, getFirestore, runTransaction, updateDoc } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore-lite.js';
-import { LISTED_AT, STREAMS, SYMBOL, chunkSpan, chunkStart, mergeByTime, sync } from './market.js';
+import { chunkSpan, chunkStart, mergeByTime, sync } from './market.js';
 
 const FRESH_MS = 60_000;
 
@@ -23,10 +23,14 @@ async function cache(mode, run) {
 const cacheGet = (key) => cache('readonly', (s) => s.get(key));
 const cachePut = (key, rows) => cache('readwrite', (s) => s.put(rows, key));
 
-export function openMarket(app) {
+/** market: một mục của MARKETS trong market.js. */
+export function openMarket(app, market) {
+  const { symbol, streams } = market;
+  // Vàng giữ key cũ để không phải tải lại phần đã cache.
+  const cacheKey = (stream, start) => `${symbol === 'XAUUSDT' ? '' : `${symbol}/`}${stream}/${start}`;
   const db = getFirestore(app);
-  const meta = doc(db, 'market', SYMBOL);
-  const chunkRef = (stream, start) => doc(db, 'market', SYMBOL, stream, String(start));
+  const meta = doc(db, 'market', symbol);
+  const chunkRef = (stream, start) => doc(db, 'market', symbol, stream, String(start));
   let cursors = {};
   let snapshot = null;
   let running = null;
@@ -45,7 +49,7 @@ export function openMarket(app) {
         tx.set(ref, { from: all[0][0], to: all.at(-1)[0], count: all.length, rows: JSON.stringify(all) });
         return all;
       });
-      await cachePut(`${stream}/${start}`, merged);
+      await cachePut(cacheKey(stream, start), merged);
     },
     async setCursor(stream, time) {
       await updateDoc(meta, { [`cursors.${stream}`]: time });
@@ -60,13 +64,13 @@ export function openMarket(app) {
   /** Bù phần thiếu từ Binance; bỏ qua nếu vừa làm trong 1 phút. */
   async function refresh() {
     if (snapshot && Date.now() - snapshot.time < FRESH_MS) return snapshot;
-    running ??= sync(store).finally(() => (running = null));
+    running ??= sync(market, store).finally(() => (running = null));
     await running;
     return snapshot;
   }
 
   async function readChunk(stream, start) {
-    const key = `${stream.name}/${start}`;
+    const key = cacheKey(stream.name, start);
     const cached = await cacheGet(key);
     // Dùng được khi cache đã có tới dòng cuối mà khối này có thể có.
     const last = Math.min(cursors[stream.name], start + chunkSpan(stream) - stream.step);
@@ -80,10 +84,10 @@ export function openMarket(app) {
 
   /** `count` dòng cuối tính tới `end` (ms), cũ trước mới sau. */
   async function readRows(name, count, end = Infinity) {
-    const stream = STREAMS.find((s) => s.name === name);
+    const stream = streams.find((s) => s.name === name);
     let rows = [];
     let start = chunkStart(stream, Math.min(end, cursors[name]));
-    while (rows.length < count && start + chunkSpan(stream) > LISTED_AT) {
+    while (rows.length < count && start + chunkSpan(stream) > stream.since) {
       const chunk = (await readChunk(stream, start)).filter((r) => r[0] <= end);
       if (!chunk.length && rows.length) break;
       rows = [...chunk, ...rows];
