@@ -1,9 +1,10 @@
 // Công cụ để DeepSeek tự đọc dữ liệu đã lưu của mã đang chọn.
-import { loadEvents } from './events.js';
+import { loadEvents, loadNews } from './events.js';
 import { INDICATOR_FIELDS, indicators } from './indicators.js';
 import { INTERVALS } from './market.js';
 
 const MAX_ROWS = 300;
+const NO_MARKET = new Set(['get_events', 'get_news', 'read_strategies']); // không cần nến mới
 const WARM_UP = 500; // số nến đọc thêm để EMA/RSI/MACD ổn định
 const VN_OFFSET = 7 * 3600e3;
 
@@ -22,7 +23,7 @@ const tool = (name, description, properties, required) => ({
   function: { name, description, parameters: { type: 'object', properties, required } },
 });
 
-const BTC_MOVES = 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB từ 12/2025 kèm kết quả so với dự báo. Không có lý do biến động của BTC. Dữ liệu nhập tay tới ngày updated, không phải tin trực tiếp.';
+const BTC_MOVES = 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB từ 12/2025 kèm kết quả so với dự báo. Có dự báo của tin sắp ra trong tuần. updated là lúc cập nhật gần nhất.';
 
 /** Tín hiệu và lý do các ngày chạy mạnh chỉ có cho vàng. */
 export const toolsFor = (symbol) => [
@@ -42,9 +43,14 @@ export const toolsFor = (symbol) => [
     group: { type: 'string', enum: [...'ABCDEFGHIJKL'], description: 'A quét thanh khoản+FVG, B AMD/phiên, C supply/demand, D FVG/Fibonacci, E phá giả, F thuận trend bằng indicator, G đảo chiều, H breakout, I volume profile, J bộ lọc, K quản lý vốn, L không dùng cho vàng; trả về danh sách rút gọn' },
     keyword: { type: 'string', description: 'Từ khóa, vd. supertrend; trả về danh sách rút gọn' },
   }, []),
-  tool('get_events', symbol !== 'XAUUSDT' ? BTC_MOVES : 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB kèm kết quả so với dự báo, và lý do những ngày vàng chạy mạnh nhất từ 12/2025. Gọi khi hỏi vì sao giá chạy, tin tức, lãi suất, địa chính trị, hoặc sắp có tin gì. Dữ liệu nhập tay tới ngày updated, không phải tin trực tiếp.', {
+  tool('get_events', symbol !== 'XAUUSDT' ? BTC_MOVES : 'Lịch Fed (FOMC), CPI, việc làm Mỹ (NFP), BOJ, ECB kèm kết quả so với dự báo, dự báo của tin sắp ra trong tuần, và lý do những ngày vàng chạy mạnh nhất từ 12/2025 tới 25/12/2026. Gọi khi hỏi lịch tin, lãi suất, lạm phát, sắp có tin gì, vì sao giá chạy. updated là lúc cập nhật gần nhất.', {
     from: { type: 'string', description: 'Ngày đầu, vd. 2026-06-01' },
     to: { type: 'string', description: 'Ngày cuối, vd. 2026-06-30' },
+  }, []),
+  tool('get_news', 'Tiêu đề tin tức kinh tế, địa chính trị mới nhất (CNBC trực tiếp, investingLive), có giờ và link. Gọi khi hỏi vì sao giá đang chạy, tin nóng, chiến tranh, phát biểu của Trump hay Fed, hoặc cần bối cảnh trước khi tư vấn. Lưu trữ từ 24/12/2026.', {
+    from: { type: 'string', description: 'Ngày đầu, vd. 2026-12-25. Bỏ trống = 2 ngày gần nhất' },
+    to: { type: 'string', description: 'Ngày cuối. Bỏ trống = bây giờ' },
+    keyword: { type: 'string', description: 'Lọc theo từ tiếng Anh, nhiều từ cách nhau bằng dấu phẩy, vd. gold,iran,fed' },
   }, []),
   tool('get_snapshot', `Giá đang chạy (livePrice, ưu tiên dùng), thay đổi 24h, funding hiện tại và open interest hiện tại của ${symbol}.`, {}, []),
 ];
@@ -92,6 +98,12 @@ export function createToolRunner(symbol, market, getLivePrice, getSignals) {
       const { updated, events, moves } = await loadEvents(), inside = (d) => d >= from && d <= to;
       return JSON.stringify({ updated, events: events.filter((e) => inside(e.time.slice(0, 10))).map((e) => ({ ...e, time: vnTime(Date.parse(e.time)) })), ...(symbol === 'XAUUSDT' && { moves: moves.filter((m) => inside(m.date)) }) });
     },
+    async get_news({ from, to, keyword }) {
+      const end = to ? parseEnd(to) : Date.now(), start = from ? parseEnd(`${String(from).slice(0, 10)}T00:00`) : end - 2 * 86_400_000;
+      const words = (keyword ?? '').toLowerCase().split(',').map((w) => w.trim()).filter(Boolean);
+      const found = (await loadNews(start, end)).filter((n) => !words.length || words.some((w) => `${n.title} ${n.summary}`.toLowerCase().includes(w)));
+      return JSON.stringify({ total: found.length, news: found.slice(0, 50).map((n) => ({ ...n, time: vnTime(n.time) })) });
+    },
     async get_candles({ interval, count, end, indicators: withIndicators }) {
       if (!Object.hasOwn(INTERVALS, interval)) throw new Error('interval không hợp lệ');
       const n = clamp(count, 50, MAX_ROWS);
@@ -121,7 +133,7 @@ export function createToolRunner(symbol, market, getLivePrice, getSignals) {
   return async (name, args) => {
     try {
       if (!Object.hasOwn(tools, name)) throw new Error('không có công cụ này');
-      await market.refresh();
+      if (!NO_MARKET.has(name)) await market.refresh();
       return await tools[name](JSON.parse(args || '{}'));
     } catch (err) {
       console.error(err);

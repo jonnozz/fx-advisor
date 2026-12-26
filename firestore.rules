@@ -5,6 +5,10 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // Lịch tin và tin tức: chỉ scripts/sync-events.mjs được ghi.
+    match /events/{id} {
+      allow read: if request.auth != null;
+    }
     // Tự đăng ký đã bị chặn, nên chỉ account được seed mới đăng nhập được.
     match /market/{symbol}/{document=**} {
       allow read, write: if request.auth != null && symbol in ['XAUUSDT', 'BTCUSDT'];

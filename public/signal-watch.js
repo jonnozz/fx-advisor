@@ -93,7 +93,7 @@ export function watchSignals(market, { onSignal, onUpdate }) {
       time: vnTime(latest.time),
       price: latest.price,
       market: { type: REGIME_NAMES[latest.regime], adx4h: Number(latest.adx.toFixed(1)), ema50vs200_4h: latest.trend4h > 0 ? 'tăng' : 'giảm' },
-      nextBigNews: news && { name: news.name, time: vnTime(news.time), within4Hours: news.soon },
+      nextBigNews: news && { name: news.name, time: vnTime(news.time), forecast: news.forecast, unit: news.unit, within4Hours: news.soon },
       backtestPeriod: `${STATS.from} đến ${STATS.to}`,
       systems: latest.systems.map(({ system, trades, now }) => {
         const trade = trades.at(-1), live = trade && ['new', 'open'].includes(trade.status), state = trade && situation(trade.regime, trade.side);

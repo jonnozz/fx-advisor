@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { askAdvisor } from './advisor.js';
 import { SIGNALS_ID, addMessage, createConversation, openConversations, splitArchive } from './conversations.js';
+import { connectEvents, describeRelease, watchReleases } from './events.js';
 import { firebaseConfig } from './firebase-config.js';
 import { watchPrice } from './live-price.js';
 import { MARKETS, banLeft } from './market.js';
@@ -14,6 +15,7 @@ import { RESERVED, expandSkill, openSkills } from './skills.js';
 const $ = (id) => document.getElementById(id);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+connectEvents(app);
 const markets = Object.fromEntries(Object.values(MARKETS).map((m) => [m.symbol, openMarket(app, m)]));
 const toolRunners = Object.fromEntries(Object.keys(markets).map((name) => [name, createToolRunner(name, markets[name], () => (name === symbol ? livePrice : null), async () => {
   if (!signals) throw new Error('nến đang tải, thử lại sau vài giây');
@@ -29,6 +31,7 @@ const status = {};
 let livePrice = null;
 let stopPrice = null;
 let signals = null;
+let stopReleases = null;
 
 let store = null; // hội thoại của tài khoản đang đăng nhập
 let skillStore = null;
@@ -54,6 +57,8 @@ onAuthStateChanged(auth, async (user) => {
   startPrice();
   signals?.stop();
   signals = null;
+  stopReleases?.();
+  stopReleases = user && watchReleases((event) => receiveRelease(event).catch(console.error));
   if (!user) {
     show(fresh);
     $('email').focus();
@@ -123,16 +128,23 @@ function startSignals() {
   });
 }
 
-/** Mọi tín hiệu vào một cuộc chat riêng. Id theo bộ và giờ, nên nhiều máy cùng báo cũng chỉ lưu một tin. */
-async function receiveSignal(signal) {
-  const text = describeSignal(signal), id = `${signal.system.id}-${signal.trade.time}`;
-  notify(text.replaceAll('**', ''));
-  $('toast').textContent = `Tín hiệu mới: ${signal.trade.side > 0 ? 'LONG' : 'SHORT'} XAUUSDT. Bấm để xem.`;
+const LAST_ALERT_KEY = 'fx-advisor-last-alert';
+/** Tín hiệu và tin vừa ra vào chung một cuộc chat. Id theo bộ và giờ, nên nhiều máy cùng báo cũng chỉ lưu một tin. */
+const receiveSignal = (signal) =>
+  alertUser('FX Advisor: tín hiệu XAUUSDT', describeSignal(signal), `${signal.system.id}-${signal.trade.time}`, `Tín hiệu mới: ${signal.trade.side > 0 ? 'LONG' : 'SHORT'} XAUUSDT. Bấm để xem.`);
+
+const receiveRelease = (event) => alertUser('FX Advisor: tin vừa ra', describeRelease(event), `news-${event.type}-${Date.parse(event.time)}`, 'Tin kinh tế vừa ra. Bấm để xem.');
+
+async function alertUser(title, text, id, toast) {
+  if (localStorage.getItem(LAST_ALERT_KEY) === id) return; // tải lại trang thì không báo lại
+  localStorage.setItem(LAST_ALERT_KEY, id);
+  notify(title, text.replaceAll('**', ''));
+  $('toast').textContent = toast;
   $('toast').hidden = false;
 
   await listReady; // danh sách tải xong mới biết đã có cuộc chat tín hiệu chưa
   let conv = conversations.find((c) => c.id === SIGNALS_ID);
-  if (!conv) conversations.push((conv = createConversation({ id: SIGNALS_ID, title: 'Tín hiệu XAUUSDT', symbol: 'XAUUSDT' })));
+  if (!conv) conversations.push((conv = createConversation({ id: SIGNALS_ID, title: 'Tín hiệu và tin', symbol: 'XAUUSDT' })));
   await loadMessages(conv);
   if (conv.messages.some((m) => m.id === id)) return;
   append(conv, { id, role: 'assistant', kind: 'signal', content: text });
@@ -142,11 +154,11 @@ $('toast').addEventListener('click', () => go(SIGNALS_ID));
 
 const canNotify = 'Notification' in window && 'serviceWorker' in navigator;
 // Qua service worker vì Android và app đã cài trên iPhone không cho gọi new Notification().
-async function notify(body) {
+async function notify(title, body) {
   if (!canNotify || Notification.permission !== 'granted') return;
   try {
     const worker = await navigator.serviceWorker.ready;
-    await worker.showNotification('FX Advisor: tín hiệu XAUUSDT', { body, icon: 'icons/icon-192.png' });
+    await worker.showNotification(title, { body, icon: 'icons/icon-192.png' });
   } catch (err) {
     console.error(err);
   }

@@ -1,0 +1,26 @@
+name: Cập nhật tin kinh tế
+on:
+  schedule:
+    - cron: '11,41 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency: events
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/sync-events.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT_BASE_64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE_64 }}
+      # GitHub tự tắt lịch chạy sau 60 ngày repo không có commit; gọi enable để giữ lịch.
+      - if: always()
+        run: gh workflow enable events.yml --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

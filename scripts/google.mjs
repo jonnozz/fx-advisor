@@ -1,6 +1,9 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 
-process.loadEnvFile(new URL('../.env', import.meta.url));
+// Trên GitHub Actions không có .env, khóa nằm sẵn trong biến môi trường.
+const envFile = new URL('../.env', import.meta.url);
+if (fs.existsSync(envFile)) process.loadEnvFile(envFile);
 
 export const serviceAccount = JSON.parse(
   Buffer.from(process.env.FIREBASE_SERVICE_ACCOUNT_BASE_64, 'base64').toString(),

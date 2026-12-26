@@ -1,16 +1,117 @@
-// Lịch tin kinh tế và lý do các ngày vàng chạy mạnh (events.json, nhập tay).
+// Lịch tin, kết quả và tin tức. scripts/sync-events.mjs cập nhật vào Firestore mỗi 30 phút;
+// riêng CPI, việc làm Mỹ và tiêu đề CNBC thì app lấy thẳng từ nguồn để không phải chờ.
+import { doc, getDoc, getFirestore } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore-lite.js';
+import { UNITS, blsActual, fetchBls } from './releases.js';
+
 const NAMES = { FOMC: 'Quyết định lãi suất Fed', CPI: 'CPI Mỹ', NFP: 'Việc làm Mỹ (NFP)' };
 const SOON = 4 * 3600e3;
+const MIN = 60_000;
+const CACHE_MS = 5 * MIN;
+const WATCH_MS = 30 * MIN;
+// Giây thứ mấy sau giờ công bố thì hỏi BLS. Ít lần vì BLS cho 25 lượt/ngày mỗi mạng.
+const BLS_TRIES = [2, 8, 15, 25, 40, 60, 90, 120, 180, 240, 330, 450, 600, 900, 1500].map((s) => s * 1000);
 
-let events;
-export const loadEvents = () =>
-  (events ??= fetch('events.json').then((r) => {
-    if (r.ok) return r.json();
-    throw new Error('không tải được lịch sự kiện');
-  }).catch((err) => { events = undefined; throw err; }));
+let db, calendar, loadedAt = 0, loading;
+const live = new Map(); // kết quả app tự lấy, dùng tới khi Firestore có
+const keyOf = (e) => `${e.type}|${e.time}`;
+const done = (e) => e.actual !== undefined || !!e.result;
+
+export const connectEvents = (app) => (db = getFirestore(app));
+
+async function readDoc(name) {
+  const data = (await getDoc(doc(db, 'events', name))).data();
+  return data && JSON.parse(data.json);
+}
+
+export async function loadEvents({ force = false } = {}) {
+  if (force || !calendar || Date.now() - loadedAt > CACHE_MS) {
+    loading ??= readDoc('calendar').then((data) => {
+      if (!data) throw new Error('chưa có lịch sự kiện');
+      calendar = data;
+      loadedAt = Date.now();
+    }).finally(() => (loading = null));
+    await loading.catch((err) => { if (!calendar) throw err; console.error(err); });
+  }
+  return { ...calendar, events: calendar.events.map((e) => (done(e) ? e : { ...e, ...live.get(keyOf(e)) })) };
+}
 
 /** Tin Mỹ lớn sắp tới. BOJ và ECB không tính vì backtest cho thấy vàng phản ứng gần như ngày thường. */
 export async function nextNews(now) {
   const next = (await loadEvents()).events.find((e) => NAMES[e.type] && Date.parse(e.time) > now);
-  return next ? { name: NAMES[next.type], time: Date.parse(next.time), soon: Date.parse(next.time) - now <= SOON } : null;
+  return next ? { name: NAMES[next.type], time: Date.parse(next.time), forecast: next.forecast, unit: next.unit, soon: Date.parse(next.time) - now <= SOON } : null;
+}
+
+async function fetchResult(event) {
+  if (event.type === 'FOMC') return done((await loadEvents({ force: true })).events.find((e) => keyOf(e) === keyOf(event)) ?? {});
+  const actual = blsActual(event.type, await fetchBls(event.type), event.time);
+  if (actual === undefined) return false;
+  live.set(keyOf(event), { actual, unit: UNITS[event.type] });
+  return true;
+}
+
+const show = (value) => String(value).replace('.', ',');
+export function describeRelease({ type, actual, forecast, unit, result }) {
+  if (type === 'FOMC') return `**Tin vừa ra: ${NAMES.FOMC}**\n${result}${forecast ? ` (dự báo ${forecast})` : ''}.\nGiá thường giật mạnh trong 1 giờ đầu, chưa nên vào vội.`;
+  const lines = [`**Tin vừa ra: ${NAMES[type]}**`, `Kết quả ${show(actual)} ${unit}${forecast === undefined ? ', chưa có số dự báo để so' : `, dự báo ${show(forecast)}`}.`];
+  if (forecast !== undefined) {
+    lines.push(actual === forecast ? 'Đúng như dự báo.' : `${actual < forecast ? 'Thấp' : 'Cao'} hơn dự báo: năm qua, những lần như vậy vàng thường ${actual < forecast ? 'tăng' : 'giảm'} trong giờ đầu. Mẫu còn ít, không chắc lần này cũng vậy.`);
+  }
+  return [...lines, 'Giá thường giật mạnh trong 1 giờ đầu, chưa nên vào vội.'].join('\n');
+}
+
+/** Đợi tới giờ công bố rồi lấy kết quả ngay. onRelease(event) khi có. Trả về hàm dừng. */
+export function watchReleases(onRelease) {
+  let stopped = false, timer;
+  const tried = new Map();
+  async function tick() {
+    let wait = MIN;
+    try {
+      const now = Date.now(), { events } = await loadEvents();
+      for (const event of events) {
+        const passed = now - Date.parse(event.time), key = keyOf(event);
+        if (!NAMES[event.type] || passed < -2 * MIN || passed > WATCH_MS) continue;
+        if (done(event)) {
+          if (!stopped && tried.get(key) !== 'done') onRelease(event);
+          tried.set(key, 'done');
+          continue;
+        }
+        wait = 1000;
+        const count = tried.get(key) ?? 0;
+        const due = event.type === 'FOMC' ? passed >= 0 && count * 6000 <= passed : passed >= BLS_TRIES[count];
+        if (!due) continue;
+        // Mở app giữa chừng thì bỏ qua các lượt đã lỡ.
+        tried.set(key, event.type === 'FOMC' ? Math.floor(passed / 6000) + 1 : BLS_TRIES.filter((t) => t <= passed).length);
+        await fetchResult(event);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    if (!stopped) timer = setTimeout(tick, wait);
+  }
+  tick();
+  return () => { stopped = true; clearTimeout(timer); };
+}
+
+const LIVE_FEEDS = [20910258, 100727362, 10000664, 19836768].map((id) => `https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=${id}`);
+
+async function liveNews(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`CNBC lỗi ${res.status}`);
+  const xml = new DOMParser().parseFromString(await res.text(), 'text/xml');
+  return [...xml.querySelectorAll('item')].map((item) => {
+    const get = (name) => item.querySelector(name)?.textContent.trim() ?? '';
+    return { time: Date.parse(get('pubDate')), source: 'CNBC', title: get('title'), summary: get('description').slice(0, 220), link: get('link') };
+  });
+}
+
+/** Tiêu đề tin trong [from, to] (ms), mới trước. Tin hôm nay lấy thêm thẳng từ CNBC. */
+export async function loadNews(from, to) {
+  const days = [];
+  for (let day = Math.floor(from / 86_400_000); day <= Math.floor(to / 86_400_000) && days.length < 14; day++) days.push(new Date(day * 86_400_000).toISOString().slice(0, 10));
+  const jobs = [...days.map(async (day) => (await readDoc(`news-${day}`)) ?? []), ...(Date.now() - to < 86_400_000 ? LIVE_FEEDS.map(liveNews) : [])];
+  const pages = await Promise.allSettled(jobs);
+  for (const p of pages) if (p.status === 'rejected') console.error(p.reason);
+  if (pages.every((p) => p.status === 'rejected')) throw new Error('không tải được tin tức');
+  const found = new Map(pages.flatMap((p) => p.value ?? []).filter((n) => n.time >= from && n.time <= to).map((n) => [n.title, n]));
+  return [...found.values()].sort((a, b) => b.time - a.time);
 }

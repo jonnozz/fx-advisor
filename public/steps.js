@@ -35,12 +35,14 @@ export function describeStep(name, rawArgs, result, symbol) {
     get_stats: () => `Đọc ${STAT_NAMES[args.type] ?? args.type} ${symbol}${until}`,
     get_snapshot: () => `Xem giá đang chạy, funding, open interest của ${symbol}`,
     get_events: () => `Tra lịch tin kinh tế${args.from || args.to ? ` ${args.from ?? ''} đến ${args.to ?? 'nay'}` : ''}`,
+    get_news: () => `Đọc tin tức${args.keyword ? ` về ${args.keyword}` : ''}${args.from ? ` từ ${args.from}` : ' 2 ngày gần nhất'}`,
     read_strategies: () => `Tra ghi chú video${args.videos ? ` ${args.videos.map((v) => `#${v}`).join(', ')}` : ` ${args.keyword ?? `nhóm ${args.group}`}`}`,
     use_skill: () => `Dùng skill /${args.name}`,
   }[name]?.() ?? name;
+  const newsLines = () => JSON.parse(result).news.slice(0, 8).map((n) => `• ${n.time.replace('T', ' ')} ${n.source}: ${n.title}`);
   if (failed) return { title: `${title}: không được`, lines: [result.slice(0, 300)] };
   try {
-    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : [] };
+    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : name === 'get_news' ? newsLines() : [] };
   } catch (err) {
     console.error(err);
     return { title, lines: [] };
