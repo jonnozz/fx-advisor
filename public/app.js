@@ -1,42 +1,15 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
+import { askAdvisor } from './advisor.js';
+import { SIGNALS_ID, addMessage, createConversation, openConversations, splitArchive } from './conversations.js';
 import { firebaseConfig } from './firebase-config.js';
 import { watchPrice } from './live-price.js';
-import { MARKETS } from './market.js';
+import { MARKETS, banLeft } from './market.js';
 import { openMarket } from './market-store.js';
-import { createToolRunner, toolsFor } from './market-tools.js';
+import { createToolRunner } from './market-tools.js';
 import { describeSignal, watchSignals } from './signal-watch.js';
-import { SYSTEMS } from './signals.js';
-
-const MODEL = 'deepseek-flash';
-const MAX_TOOL_ROUNDS = 6;
-const GOLD_PROMPT =
-  'Khi được hỏi nên mua hay bán, có tín hiệu không, hoặc nên dùng chiến lược nào: gọi get_signals và chỉ dựa vào kết quả đó. ' +
-  `Các bộ kết hợp: ${SYSTEMS.map((s) => `Bộ ${s.id} (${s.frame}, video ${s.videos.map((v) => `#${v}`).join('+')}): ${s.name}`).join('; ')}. ` +
-  'Chọn bộ theo kiểu thị trường: có trend thì chỉ đánh thuận trend; đi ngang thì giảm nửa rủi ro; ngược trend thì bỏ qua. ' +
-  'Không bộ nào có tín hiệu thì nói thẳng là nên đứng ngoài và còn thiếu điều kiện gì, không tự nghĩ ra lệnh. ' +
-  'Khi đưa tín hiệu, nêu hướng, giá vào, stop, target, rủi ro gợi ý, tỉ lệ thắng kèm số lệnh backtest; không hứa chắc thắng. ' +
-  'Ưu tiên Bộ 3; Bộ 1 và 2 đi nửa rủi ro; Bộ 4 và 5 chỉ theo dõi, không khuyên vào lệnh. ' +
-  'Nếu get_signals báo sắp có tin lớn trong 4 giờ thì cảnh báo và khuyên chờ tin ra. ' +
-  'Khi hỏi vì sao giá chạy, về Fed, CPI, việc làm, BOJ, ECB hay địa chính trị: gọi get_events; ngày nào không có trong đó thì nói là chưa có thông tin, không tự đoán lý do. ' +
-  'Lệnh "đang chạy" là đã vào từ trước, không khuyên đuổi theo giá. ';
-const BTC_PROMPT =
-  'Các bộ tín hiệu mới chỉ backtest trên vàng, chưa có cho BTC. Khi được hỏi nên mua hay bán BTC: nói rõ điều đó, rồi đọc nến khung 4h, 1h kèm indicator và số liệu phái sinh để mô tả xu hướng, vùng giá quan trọng và điều kiện cần chờ; ' +
-  'không đưa lệnh như một tín hiệu đã kiểm chứng, không dùng tỉ lệ thắng của vàng cho BTC. ' +
-  'Funding BTC 0,0001 (0,01% mỗi 8 giờ) là mức cơ sở bình thường, không phải trần hay dấu hiệu long nóng; chỉ coi là nóng khi cao hơn hẳn mức đó. ' +
-  'Khi hỏi về lịch Fed, CPI, việc làm, BOJ, ECB: gọi get_events; không có thông tin lý do BTC biến động thì nói thẳng, không tự đoán. ';
-const DATA_FROM = {
-  XAUUSDT: 'hợp đồng XAUUSDT (vàng) trên Binance Futures từ 11/12/2025',
-  BTCUSDT: 'hợp đồng BTCUSDT (Bitcoin) trên Binance Futures: nến từ 15m trở lên và funding từ 9/2019, nến nhỏ hơn và số liệu 5 phút từ 11/12/2025',
-};
-const systemPrompt = (symbol) =>
-  'Bạn là FX Advisor, trợ lý chuyên về ngoại hối và tài chính, nhưng vẫn trả lời các câu hỏi khác. ' +
-  'Trả lời bằng ngôn ngữ của người dùng, ngắn gọn và rõ ràng, dạng văn bản thường, không dùng bảng hay tiêu đề markdown. ' +
-  `Người dùng đang chọn mã ${symbol}; câu hỏi không nêu mã thì hiểu là mã này. Bạn có công cụ đọc dữ liệu ${DATA_FROM[symbol]}. ` +
-  `Mọi con số về ${symbol} phải lấy từ công cụ, không đoán; nêu thời điểm của dữ liệu. ` +
-  `Công cụ chỉ đọc được mã đang chọn. Hỏi về ${symbol === 'XAUUSDT' ? 'BTCUSDT' : 'XAUUSDT'} thì bảo người dùng đổi mã ở góc trên; mã khác nữa thì nói rõ là không có dữ liệu. Phần chat trước có thể nói về mã kia, đừng lẫn số. ` +
-  (symbol === 'XAUUSDT' ? GOLD_PROMPT : BTC_PROMPT) +
-  `Bây giờ là ${new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 16)} giờ Việt Nam (UTC+7); mọi mốc thời gian của công cụ cũng là UTC+7.`;
+import { createSkillEditor } from './skill-editor.js';
+import { RESERVED, expandSkill, openSkills } from './skills.js';
 
 const $ = (id) => document.getElementById(id);
 const app = initializeApp(firebaseConfig);
@@ -53,42 +26,63 @@ if (!Object.hasOwn(MARKETS, symbol)) symbol = 'XAUUSDT';
 $('symbol').value = symbol;
 const status = {};
 
-let history = [];
-let controller = null;
 let livePrice = null;
 let stopPrice = null;
 let signals = null;
 
-function resetChat() {
-  controller?.abort();
-  controller = null;
-  history = [];
-  $('messages').replaceChildren();
-  $('send').disabled = false;
-}
+let store = null; // hội thoại của tài khoản đang đăng nhập
+let skillStore = null;
+let skills = [];
+let conversations = [];
+let fresh = createConversation(); // chat mới chưa gửi tin nào nên chưa lưu
+let current = fresh;
 
-onAuthStateChanged(auth, (user) => {
-  resetChat();
+// ---------- đăng nhập, dữ liệu ----------
+onAuthStateChanged(auth, async (user) => {
+  for (const conv of conversations) {
+    conv.deleted = true; // câu đang trả lời dở của tài khoản trước không được ghi nữa
+    conv.pending?.controller.abort();
+  }
+  conversations = [];
+  skills = [];
+  fresh = createConversation();
+  store = user && openConversations(app, user.uid);
+  skillStore = user && openSkills(app, user.uid);
+  $('toast').hidden = true;
   $('login').hidden = !!user;
-  $('chat').hidden = !user;
-  (user ? $('input') : $('email')).focus();
+  $('workspace').hidden = !user;
   startPrice();
   signals?.stop();
   signals = null;
-  if (!user) return;
+  if (!user) {
+    show(fresh);
+    $('email').focus();
+    return;
+  }
   // Tín hiệu vàng vẫn được theo dõi khi đang xem BTC.
   updateMarket('XAUUSDT');
   if (symbol !== 'XAUUSDT') updateMarket(symbol);
+  skillStore.list().then((list) => { if (auth.currentUser === user) skills = list; }).catch(console.error);
+  show(fresh);
+  $('list-note').textContent = 'Đang tải…';
+  await refreshList();
+  if (auth.currentUser === user) route();
 });
 
 $('symbol').addEventListener('change', (e) => {
-  symbol = e.target.value;
-  localStorage.setItem(SYMBOL_KEY, symbol);
-  startPrice();
-  setStatus(symbol, status[symbol] ?? '');
-  if (symbol !== 'XAUUSDT') updateMarket(symbol);
+  selectSymbol(e.target.value);
   $('input').focus();
 });
+
+function selectSymbol(name) {
+  if (name === symbol) return;
+  symbol = name;
+  $('symbol').value = name;
+  localStorage.setItem(SYMBOL_KEY, name);
+  startPrice();
+  setStatus(name, status[name] ?? '');
+  if (name !== 'XAUUSDT') updateMarket(name);
+}
 
 function startPrice() {
   stopPrice?.();
@@ -112,7 +106,12 @@ async function updateMarket(name) {
   } catch (err) {
     // Lỗi dữ liệu không được chặn chat.
     console.error(err);
-    setStatus(name, 'Chưa cập nhật được nến');
+    const wait = banLeft();
+    setStatus(name, wait ? `Binance tạm chặn mạng này, thử lại sau ${Math.ceil(wait / 60_000)} phút` : 'Chưa cập nhật được nến, sẽ thử lại');
+    const user = auth.currentUser;
+    setTimeout(() => {
+      if (user && user === auth.currentUser && (name === 'XAUUSDT' || name === symbol)) updateMarket(name);
+    }, wait + 30_000 + Math.random() * 30_000);
   }
 }
 
@@ -120,15 +119,26 @@ function startSignals() {
   signals?.stop();
   signals = watchSignals(markets.XAUUSDT, {
     onUpdate: (state) => setStatus('XAUUSDT', state ? `4H: ${state.regime}` : 'Chưa tính được tín hiệu'),
-    onSignal(signal) {
-      const text = describeSignal(signal);
-      render(addMessage('assistant signal', ''), text);
-      $('messages').scrollTop = $('messages').scrollHeight;
-      history.push({ role: 'assistant', content: text });
-      notify(text.replaceAll('**', ''));
-    },
+    onSignal: (signal) => receiveSignal(signal).catch(console.error),
   });
 }
+
+/** Mọi tín hiệu vào một cuộc chat riêng. Id theo bộ và giờ, nên nhiều máy cùng báo cũng chỉ lưu một tin. */
+async function receiveSignal(signal) {
+  const text = describeSignal(signal), id = `${signal.system.id}-${signal.trade.time}`;
+  notify(text.replaceAll('**', ''));
+  $('toast').textContent = `Tín hiệu mới: ${signal.trade.side > 0 ? 'LONG' : 'SHORT'} XAUUSDT. Bấm để xem.`;
+  $('toast').hidden = false;
+
+  await listReady; // danh sách tải xong mới biết đã có cuộc chat tín hiệu chưa
+  let conv = conversations.find((c) => c.id === SIGNALS_ID);
+  if (!conv) conversations.push((conv = createConversation({ id: SIGNALS_ID, title: 'Tín hiệu XAUUSDT', symbol: 'XAUUSDT' })));
+  await loadMessages(conv);
+  if (conv.messages.some((m) => m.id === id)) return;
+  append(conv, { id, role: 'assistant', kind: 'signal', content: text });
+}
+
+$('toast').addEventListener('click', () => go(SIGNALS_ID));
 
 const canNotify = 'Notification' in window && 'serviceWorker' in navigator;
 // Qua service worker vì Android và app đã cài trên iPhone không cho gọi new Notification().
@@ -181,7 +191,177 @@ $('login-form').addEventListener('submit', async (e) => {
 });
 
 $('logout').addEventListener('click', () => signOut(auth));
-$('new-chat').addEventListener('click', () => { resetChat(); $('input').focus(); });
+
+// ---------- danh sách chat ----------
+let listReady = Promise.resolve();
+const refreshList = () => (listReady = loadList());
+
+async function loadList() {
+  const from = store, before = new Set(conversations.filter((c) => c.stored));
+  try {
+    const saved = await from.list();
+    if (from !== store) return;
+    const local = new Map(conversations.map((c) => [c.id, c]));
+    const found = new Set(saved.map((c) => c.id));
+    conversations = saved.map((meta) => {
+      const conv = local.get(meta.id);
+      if (!conv) return meta;
+      if (conv.updatedAt <= meta.updatedAt) Object.assign(conv, meta);
+      return conv;
+    });
+    // Đã lưu từ trước mà không còn trên Firestore là đã xóa ở máy khác; còn lại là cuộc mới tạo, giữ nguyên.
+    for (const conv of local.values()) if (!found.has(conv.id) && !before.has(conv) && !conv.deleted) conversations.push(conv);
+    $('list-note').textContent = '';
+    if (conversations.includes(current) && isStale(current)) await open(current.id);
+  } catch (err) {
+    console.error(err);
+    if (from === store) $('list-note').textContent = 'Không tải được danh sách chat.';
+  }
+  renderList();
+}
+
+/** Máy khác đã thêm tin sau lần tải gần nhất. */
+const isStale = (conv) => conv.stored && !conv.pending && conv.updatedAt > (conv.loadedAt ?? 0) && conv.messages?.every((m) => m.saved);
+
+async function loadMessages(conv) {
+  if (conv.messages && !isStale(conv)) return;
+  const upTo = conv.updatedAt, saved = await store.messages(conv.id), ids = new Set(saved.map((m) => m.id));
+  conv.messages = [...saved, ...(conv.messages ?? []).filter((m) => !m.saved && !ids.has(m.id))];
+  conv.loadedAt = upTo;
+}
+
+const timeLabel = (ms) => {
+  const date = new Date(ms), today = date.toDateString() === new Date().toDateString();
+  return date.toLocaleString('vi-VN', today ? { hour: '2-digit', minute: '2-digit' } : { day: '2-digit', month: '2-digit' });
+};
+
+function element(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+function button(className, text, onClick) {
+  const el = element('button', className, text);
+  el.type = 'button';
+  el.addEventListener('click', onClick);
+  return el;
+}
+
+function listItem(conv) {
+  const item = element('div', `item${conv.unread ? ' unread' : ''}`);
+  const row = button('row', '', () => go(conv.id));
+  row.setAttribute('aria-current', String(conv === current));
+  row.append(element('b', '', conv.title || 'Không tên'), element('small', '', timeLabel(conv.updatedAt)), element('span', '', conv.pending ? 'Đang trả lời…' : conv.preview));
+  const more = button('quiet more', '⋯', () => openMenu(conv, more));
+  more.setAttribute('aria-label', `Tùy chọn cho ${conv.title}`);
+  item.append(row, more);
+  return item;
+}
+
+function renderList() {
+  const word = $('search').value.trim().toLowerCase();
+  const { recent, archived } = splitArchive(conversations.filter((c) => !word || `${c.title} ${c.preview}`.toLowerCase().includes(word)));
+  $('recent').replaceChildren(...recent.map(listItem));
+  $('archived').replaceChildren(...archived.map(listItem));
+  $('archive').hidden = !archived.length;
+  $('archive').querySelector('summary').textContent = `Lưu trữ (${archived.length})`;
+  if (word && archived.length) $('archive').open = true;
+}
+
+$('search').addEventListener('input', renderList);
+$('new-chat').addEventListener('click', () => go('new'));
+$('back').addEventListener('click', () => go(''));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && store) refreshList(); });
+
+let menuFor = null;
+function openMenu(conv, anchor) {
+  menuFor = conv;
+  $('menu-archive').textContent = splitArchive(conversations).archived.includes(conv) ? 'Bỏ lưu trữ' : 'Lưu trữ';
+  const menu = $('row-menu'), box = anchor.getBoundingClientRect();
+  menu.showPopover();
+  menu.style.left = `${Math.min(box.left, innerWidth - menu.offsetWidth - 8)}px`;
+  menu.style.top = `${Math.min(box.bottom, innerHeight - menu.offsetHeight - 8)}px`;
+}
+
+async function changeMenuItem(run) {
+  const conv = menuFor;
+  $('row-menu').hidePopover();
+  try {
+    await run(conv);
+  } catch (err) {
+    console.error(err);
+    alert('Chưa lưu được thay đổi, thử lại.');
+  }
+  renderList();
+  $('title').textContent = current.title;
+}
+$('menu-rename').addEventListener('click', () => changeMenuItem(async (conv) => {
+  const title = prompt('Tên mới', conv.title)?.trim().slice(0, 100);
+  if (!title) return;
+  await store.update(conv.id, { title });
+  conv.title = title;
+}));
+$('menu-archive').addEventListener('click', () => changeMenuItem(async (conv) => {
+  const archived = !splitArchive(conversations).archived.includes(conv);
+  await store.update(conv.id, { archived });
+  conv.archived = archived;
+}));
+$('menu-delete').addEventListener('click', () => changeMenuItem(async (conv) => {
+  if (!confirm(`Xóa hẳn "${conv.title}"? Không lấy lại được.`)) return;
+  conv.pending?.controller.abort();
+  await store.remove(conv);
+  conversations = conversations.filter((c) => c !== conv);
+  if (conv === current) go('');
+}));
+
+// ---------- mở chat: #new là chat mới, #<id> là chat cũ, trống là danh sách (trên điện thoại) ----------
+function go(id) {
+  if (location.hash.slice(1) !== id) history.pushState(null, '', id ? `#${id}` : location.pathname);
+  route();
+}
+window.addEventListener('hashchange', () => store && route());
+
+function route() {
+  const id = location.hash.slice(1);
+  if (id && id !== 'new') return open(id);
+  show(fresh);
+  if (id) $('input').focus();
+}
+
+async function open(id) {
+  const conv = conversations.find((c) => c.id === id);
+  if (!conv) return go('');
+  try {
+    if (!conv.messages) $('messages').replaceChildren(element('div', 'msg pending', 'Đang tải chat…'));
+    await loadMessages(conv);
+  } catch (err) {
+    console.error(err);
+    if (location.hash.slice(1) === id) $('messages').replaceChildren(element('div', 'msg error', 'Không tải được chat này, thử mở lại.'));
+    return;
+  }
+  if (location.hash.slice(1) !== id) return; // đã chuyển sang chat khác trong lúc tải
+  if (Object.hasOwn(MARKETS, conv.symbol) && conv !== current) selectSymbol(conv.symbol);
+  show(conv);
+}
+
+function show(conv) {
+  current = conv;
+  conv.unread = false;
+  if (conv.id === SIGNALS_ID) $('toast').hidden = true;
+  $('workspace').dataset.view = location.hash.length > 1 ? 'chat' : 'list';
+  $('title').textContent = conv.title;
+  $('messages').replaceChildren(...conv.messages.map((m) => messageNode(conv, m)));
+  setInput(conv.draft ?? '');
+  renderTail();
+  scrollDown();
+  renderList();
+}
+
+// ---------- tin nhắn ----------
+const scrollDown = () => ($('messages').scrollTop = $('messages').scrollHeight);
+const nearBottom = () => { const box = $('messages'); return box.scrollHeight - box.scrollTop - box.clientHeight < 80; };
 
 // Chỉ dựng text node và thẻ strong/code, không dùng innerHTML.
 function render(el, text) {
@@ -196,125 +376,231 @@ function render(el, text) {
   );
 }
 
-function addMessage(role, text) {
-  const el = document.createElement('div');
-  el.className = `msg ${role}`;
-  el.textContent = text;
-  $('messages').append(el);
-  $('messages').scrollTop = $('messages').scrollHeight;
-  return el;
-}
-
-async function complete(key, tools, messages, signal, onText) {
-  const res = await fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    signal,
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
-    body: JSON.stringify({ model: MODEL, stream: true, messages, tools }),
+function messageNode(conv, message) {
+  const turn = element('div', `turn ${message.role}`), body = element('div', `msg ${message.role} ${message.kind ?? ''}`), actions = element('div', 'actions');
+  if (message.role === 'user') body.textContent = message.content;
+  else render(body, message.content);
+  const copy = button('quiet', 'Sao chép', async () => {
+    await navigator.clipboard.writeText(message.content);
+    copy.textContent = 'Đã chép';
+    setTimeout(() => (copy.textContent = 'Sao chép'), 1500);
   });
-  if (!res.ok) {
-    throw new Error(
-      { 401: 'DeepSeek key không hợp lệ.', 402: 'Tài khoản DeepSeek hết tiền.', 429: 'Gửi nhanh quá, đợi chút rồi thử lại.' }[res.status] ??
-        `DeepSeek lỗi (${res.status}), thử lại sau.`,
-    );
-  }
-
-  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  const message = { role: 'assistant', content: '', reasoning_content: '' };
-  const calls = [];
-  let buffer = '';
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += value;
-    const lines = buffer.split('\n');
-    buffer = lines.pop();
-    for (const line of lines) {
-      const data = line.startsWith('data:') ? line.slice(5).trim() : '';
-      if (!data || data === '[DONE]') continue;
-      const delta = JSON.parse(data).choices?.[0]?.delta ?? {};
-      message.reasoning_content += delta.reasoning_content ?? '';
-      for (const part of delta.tool_calls ?? []) {
-        const call = (calls[part.index] ??= { id: '', type: 'function', function: { name: '', arguments: '' } });
-        call.id ||= part.id ?? '';
-        call.function.name += part.function?.name ?? '';
-        call.function.arguments += part.function?.arguments ?? '';
-      }
-      if (delta.content) onText((message.content += delta.content));
-    }
-  }
-  if (calls.length) message.tool_calls = calls;
-  return message;
+  actions.append(copy, button('quiet', message.role === 'user' ? 'Sửa ở nhánh mới' : 'Tách nhánh', () => fork(conv, message)));
+  turn.append(body, actions);
+  return turn;
 }
 
-async function streamReply(messages, signal, onText) {
-  const { claims } = await auth.currentUser.getIdTokenResult();
-  if (!claims.deepseekKey) throw new Error('Tài khoản này chưa được cấp quyền chat.');
-
-  const asked = symbol; // đổi mã giữa chừng thì câu này vẫn trả lời theo mã lúc hỏi
-  const thread = [{ role: 'system', content: systemPrompt(asked) }, ...messages];
-  for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
-    const message = await complete(claims.deepseekKey, toolsFor(asked), thread, signal, onText);
-    if (!message.tool_calls) {
-      if (!message.content) throw new Error('DeepSeek không trả lời, thử lại.');
-      return message.content;
-    }
-    thread.push(message);
-    onText(`Đang đọc dữ liệu ${asked}…`);
-    for (const call of message.tool_calls) {
-      const content = await toolRunners[asked](call.function.name, call.function.arguments);
-      thread.push({ role: 'tool', tool_call_id: call.id, content });
-    }
+let tail = null; // câu đang trả lời, hoặc lỗi kèm nút thử lại
+function renderTail() {
+  tail?.remove();
+  tail = null;
+  const { pending, messages, error } = current;
+  $('send').textContent = pending ? 'Dừng' : 'Gửi';
+  if (pending) {
+    tail = element('div', 'msg assistant');
+    updateTail();
+  } else if (messages.at(-1)?.role === 'user') {
+    const conv = current;
+    tail = element('div', 'msg error', error ?? 'Câu này chưa được trả lời.');
+    tail.append(' ', button('quiet', 'Thử lại', () => answer(conv)));
   }
-  throw new Error('Câu hỏi cần đọc quá nhiều dữ liệu, thử hỏi hẹp hơn.');
+  if (tail) $('messages').append(tail);
 }
 
-$('chat-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const content = $('input').value.trim();
-  if (!content || controller) return;
+function updateTail() {
+  const { text, status: note } = current.pending;
+  tail.classList.toggle('pending', !text || !!note);
+  render(tail, note || text);
+}
 
-  const mine = (controller = new AbortController());
-  $('input').value = '';
-  $('input').style.height = '';
-  $('send').disabled = true;
-  addMessage('user', content);
-  const messages = [...history, { role: 'user', content }];
-  const el = addMessage('assistant pending', 'Đang trả lời…');
+/** Thêm tin, hiện lên nếu đang mở chat đó, rồi lưu. */
+function append(conv, message) {
+  const added = addMessage(conv, message);
+  if (conv === current) {
+    const stick = nearBottom();
+    tail?.remove();
+    tail = null;
+    $('messages').append(messageNode(conv, added));
+    if (stick || message.role === 'user') scrollDown();
+  } else conv.unread = true;
+  renderList();
+  save(conv);
+}
 
+async function save(conv) {
   try {
-    const reply = await streamReply(messages, mine.signal, (text) => {
-      if (mine.signal.aborted) return;
-      const box = $('messages');
-      const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
-      el.classList.remove('pending');
-      render(el, text);
-      if (atBottom) box.scrollTop = box.scrollHeight;
-    });
-    // push thay vì gán lại, để giữ tín hiệu được báo trong lúc bot đang trả lời.
-    if (!mine.signal.aborted) history.push({ role: 'user', content }, { role: 'assistant', content: reply });
+    await store.save(conv);
+    if (conversations.includes(conv)) $('list-note').textContent = '';
   } catch (err) {
-    if (mine.signal.aborted) return;
-    el.className = 'msg error';
-    el.textContent = err instanceof TypeError ? 'Lỗi mạng, thử lại.' : err.message;
-    $('input').value ||= content;
-  } finally {
-    if (controller === mine) {
-      controller = null;
-      $('send').disabled = false;
-      $('input').focus();
-    }
+    console.error(err);
+    if (!conv.deleted) $('list-note').textContent = 'Chưa lưu được tin mới nhất, sẽ lưu lại ở lần nhắn sau.';
   }
+}
+
+/** Câu trả lời chạy theo từng chat, nên chuyển sang chat khác thì nó vẫn chạy tiếp và vẫn được lưu. */
+async function answer(conv) {
+  if (conv.pending) return;
+  const mine = (conv.pending = { controller: new AbortController(), text: '', status: 'Đang trả lời…' });
+  const { signal } = mine.controller, asked = conv.symbol ?? symbol;
+  const update = (change) => {
+    if (signal.aborted) return;
+    Object.assign(mine, change);
+    if (conv !== current) return;
+    const stick = nearBottom();
+    updateTail();
+    if (stick) scrollDown();
+  };
+  conv.error = null;
+  if (conv === current) { renderTail(); scrollDown(); }
+  renderList();
+
+  let reply = '';
+  try {
+    const { claims } = await auth.currentUser.getIdTokenResult();
+    if (!claims.deepseekKey) throw new Error('Tài khoản này chưa được cấp quyền chat.');
+    reply = await askAdvisor({
+      key: claims.deepseekKey, symbol: asked, skills, messages: conv.messages, runTool: toolRunners[asked], signal,
+      onText: (text) => update({ text, status: '' }),
+      onStatus: (note) => update({ text: '', status: note }),
+    });
+    if (signal.aborted) reply = mine.text;
+  } catch (err) {
+    if (signal.aborted) reply = mine.text; // bấm Dừng thì giữ phần đã viết
+    else console.error(err);
+    conv.error = signal.aborted ? 'Đã dừng.' : err instanceof TypeError ? 'Lỗi mạng.' : err.message;
+  }
+  conv.pending = null;
+  if (conv.deleted) return;
+  if (reply) append(conv, { role: 'assistant', content: reply });
+  if (conv === current) renderTail();
+  renderList();
+}
+
+/** Tạo chat mới từ một tin. Tin của bot: chép tới hết tin đó. Tin của mình: chép phần trước và đưa tin vào ô nhập để sửa. */
+function fork(conv, message) {
+  const mine = message.role === 'user', index = conv.messages.indexOf(message);
+  const messages = conv.messages.slice(0, mine ? index : index + 1).map((m) => ({ ...m, id: crypto.randomUUID(), saved: false }));
+  const branch = createConversation({ draft: mine ? message.content : '' });
+  if (!messages.length) {
+    fresh = branch;
+    return go('new');
+  }
+  Object.assign(branch, { messages, title: `Nhánh: ${conv.title.replace(/^Nhánh: /, '')}`.slice(0, 100), symbol: conv.symbol, preview: conv.preview, forkedFrom: conv.id });
+  conversations.push(branch);
+  save(branch);
+  go(branch.id);
+}
+
+function send(content) {
+  const conv = current;
+  const message = { role: 'user', content };
+  const [, name, args] = content.match(/^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/) ?? [];
+  if (name) {
+    if (Object.hasOwn(RESERVED, name)) return runCommand(name);
+    const skill = skills.find((s) => s.name === name);
+    if (!skill) return showSlashNote(`Không có skill /${name}. Gõ /skills để thêm.`);
+    message.prompt = expandSkill(skill, args?.trim() ?? '');
+  }
+  setInput('');
+  conv.draft = '';
+  conv.symbol = symbol;
+  if (conv === fresh) {
+    fresh = createConversation();
+    conv.title = content.replace(/\s+/g, ' ').slice(0, 60);
+    conversations.push(conv);
+    history.replaceState(null, '', `#${conv.id}`);
+    $('workspace').dataset.view = 'chat';
+    $('title').textContent = conv.title;
+  }
+  append(conv, message);
+  answer(conv);
+}
+
+$('chat-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (current.pending) return current.pending.controller.abort();
+  const content = $('input').value.trim();
+  if (content) send(content);
 });
 
-$('input').addEventListener('input', (e) => {
-  e.target.style.height = 'auto';
-  e.target.style.height = `${e.target.scrollHeight + 2}px`;
+// ---------- ô nhập và menu / ----------
+const skillEditor = createSkillEditor({ getSkills: () => skills, getStore: () => skillStore, onChange: (list) => (skills = list) });
+$('open-skills').addEventListener('click', () => skillEditor.open());
+
+function runCommand(name) {
+  setInput('');
+  current.draft = '';
+  if (name === 'new') go('new');
+  if (name === 'skills') skillEditor.open();
+}
+
+let options = [];
+let selected = 0;
+function setInput(text) {
+  const input = $('input');
+  input.value = text;
+  input.style.height = 'auto';
+  input.style.height = text ? `${input.scrollHeight + 2}px` : '';
+  updateSlash();
+}
+
+function updateSlash() {
+  const word = $('input').value.match(/^\/([a-z0-9-]*)$/i)?.[1].toLowerCase();
+  const all = [...skills, ...Object.entries(RESERVED).map(([name, description]) => ({ name, description }))];
+  options = word === undefined ? [] : all.filter((o) => o.name.includes(word)).sort((a, b) => b.name.startsWith(word) - a.name.startsWith(word));
+  selected = 0;
+  renderSlash();
+}
+
+function renderSlash() {
+  $('slash').hidden = !options.length;
+  $('slash').replaceChildren(...options.map((o, i) => {
+    const row = button('row', '', () => pick(o));
+    row.setAttribute('role', 'option');
+    row.setAttribute('aria-selected', String(i === selected));
+    row.append(element('b', '', `/${o.name}`), element('small', '', o.description));
+    return row;
+  }));
+  $('slash').querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+}
+
+function showSlashNote(text) {
+  $('slash').hidden = false;
+  $('slash').replaceChildren(element('p', 'note', text));
+}
+
+function pick(option) {
+  if (Object.hasOwn(RESERVED, option.name)) return runCommand(option.name);
+  setInput(`/${option.name} `);
+  current.draft = $('input').value;
+  $('input').focus();
+}
+
+$('input').addEventListener('input', () => {
+  setInput($('input').value);
+  current.draft = $('input').value;
 });
 $('input').addEventListener('keydown', (e) => {
-  // isComposing: Enter khi đang gõ dấu tiếng Việt không gửi tin.
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+  if (e.isComposing) return; // Enter khi đang gõ dấu tiếng Việt không gửi tin
+  if (options.length) {
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (step) {
+      e.preventDefault();
+      selected = (selected + step + options.length) % options.length;
+      return renderSlash();
+    }
+    if (e.key === 'Escape') {
+      options = [];
+      return renderSlash();
+    }
+    // Đã gõ đủ tên skill thì Enter gửi luôn, chưa đủ thì điền nốt tên.
+    if (e.key === 'Tab' || (e.key === 'Enter' && $('input').value !== `/${options[selected].name}`)) {
+      e.preventDefault();
+      return pick(options[selected]);
+    }
+  }
+  if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    $('chat-form').requestSubmit();
+    if (!current.pending) $('chat-form').requestSubmit();
   }
 });

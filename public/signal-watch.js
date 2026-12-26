@@ -1,5 +1,5 @@
 // Theo dõi tín hiệu vàng (5 bộ mới backtest trên XAUUSDT) khi app đang mở: tính lại mỗi khi có nến 5 phút mới đóng.
-import { MARKETS, binance } from './market.js';
+import { MARKETS, binance, limitFor } from './market.js';
 import { FILTER_NAMES, FRAMES, REGIME_NAMES, analyse, situation } from './signals.js';
 import { STATS } from './system-stats.js';
 import { nextNews } from './events.js';
@@ -48,7 +48,7 @@ export function watchSignals(market, { onSignal, onUpdate }) {
       candles[frame] ??= (await market.readRows(stream.name, HISTORY[frame])).rows;
       const last = candles[frame].at(-1)[0];
       if (last + 2 * step > now) return;
-      const page = await binance(`${stream.path}&startTime=${last + 1}&limit=1500`);
+      const page = await binance(`${stream.path}&startTime=${last + 1}&limit=${limitFor(stream, last, now)}`);
       const fresh = page.filter((r) => stream.closed(r, now)).map(stream.row).filter((r) => r[0] > last);
       candles[frame] = [...candles[frame], ...fresh].slice(-HISTORY[frame]);
     }));

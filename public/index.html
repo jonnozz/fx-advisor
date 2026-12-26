@@ -23,28 +23,72 @@
     </form>
   </main>
 
-  <main id="chat" hidden>
-    <header>
-      <strong>FX Advisor</strong>
-      <select id="symbol" aria-label="Chọn mã">
-        <option>XAUUSDT</option>
-        <option>BTCUSDT</option>
-      </select>
-      <span id="price" class="stale" title="Giá trực tiếp từ Binance, thay đổi 24h"><b id="price-value">…</b> <small id="price-change"></small></span>
-      <small id="sync-status"></small>
-      <span>
+  <div id="workspace" hidden>
+    <aside id="sidebar" aria-label="Danh sách chat">
+      <header>
+        <strong>FX Advisor</strong>
+        <button id="new-chat" type="button">Chat mới</button>
+      </header>
+      <input id="search" type="search" placeholder="Tìm chat…" aria-label="Tìm chat">
+      <div id="conversations">
+        <div id="recent"></div>
+        <details id="archive" hidden>
+          <summary></summary>
+          <div id="archived"></div>
+        </details>
+        <p id="list-note" class="note"></p>
+      </div>
+      <footer>
+        <button id="open-skills" class="quiet" type="button">Skill</button>
         <button id="install" class="quiet" type="button" hidden>Cài app</button>
         <button id="notify" class="quiet" type="button" hidden>Bật báo tín hiệu</button>
-        <button id="new-chat" class="quiet" type="button">Chat mới</button>
         <button id="logout" class="quiet" type="button">Đăng xuất</button>
-      </span>
+      </footer>
+    </aside>
+
+    <main id="chat">
+      <header>
+        <button id="back" class="quiet" type="button" aria-label="Về danh sách chat">‹</button>
+        <strong id="title"></strong>
+        <select id="symbol" aria-label="Chọn mã">
+          <option>XAUUSDT</option>
+          <option>BTCUSDT</option>
+        </select>
+        <span id="price" class="stale" title="Giá trực tiếp từ Binance, thay đổi 24h"><b id="price-value">…</b> <small id="price-change"></small></span>
+        <small id="sync-status"></small>
+      </header>
+      <button id="toast" type="button" hidden></button>
+      <div id="messages" aria-live="polite"></div>
+      <form id="chat-form">
+        <div id="slash" role="listbox" aria-label="Skill và lệnh" hidden></div>
+        <textarea id="input" rows="1" placeholder="Nhập tin nhắn, gõ / để gọi skill" aria-label="Tin nhắn"></textarea>
+        <button id="send">Gửi</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="row-menu" popover>
+    <button id="menu-rename" class="quiet" type="button">Đổi tên</button>
+    <button id="menu-archive" class="quiet" type="button">Lưu trữ</button>
+    <button id="menu-delete" class="quiet" type="button">Xóa</button>
+  </div>
+
+  <dialog id="skills" aria-label="Quản lý skill">
+    <header>
+      <strong>Skill</strong>
+      <button id="skill-new" class="quiet" type="button">Thêm mới</button>
+      <label class="quiet file">Nhập file .md<input id="skill-import" type="file" accept=".md,.markdown,.txt" multiple></label>
+      <button id="skill-close" class="quiet" type="button">Đóng</button>
     </header>
-    <div id="messages" aria-live="polite"></div>
-    <form id="chat-form">
-      <textarea id="input" rows="1" placeholder="Nhập tin nhắn…" aria-label="Tin nhắn"></textarea>
-      <button id="send">Gửi</button>
-    </form>
-  </main>
+    <div id="skill-list"></div>
+    <textarea id="skill-text" spellcheck="false" aria-label="Nội dung skill"></textarea>
+    <p id="skill-error" role="alert"></p>
+    <footer>
+      <button id="skill-save" type="button">Lưu</button>
+      <button id="skill-export" class="quiet" type="button">Tải file .md</button>
+      <button id="skill-delete" class="quiet" type="button">Xóa</button>
+    </footer>
+  </dialog>
   <script type="module" src="pwa.js"></script>
   <script type="module" src="app.js"></script>
 </body>

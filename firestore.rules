@@ -1,6 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Hội thoại và skill: mỗi tài khoản chỉ đọc, ghi được của mình.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
     // Tự đăng ký đã bị chặn, nên chỉ account được seed mới đăng nhập được.
     match /market/{symbol}/{document=**} {
       allow read, write: if request.auth != null && symbol in ['XAUUSDT', 'BTCUSDT'];

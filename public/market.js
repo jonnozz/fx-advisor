@@ -130,15 +130,34 @@ export const MARKETS = {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Bị Binance chặn IP mà vẫn gọi thì lệnh chặn dài thêm, nên nhớ hạn chặn (cả khi tải lại trang) và không gọi cho tới lúc đó.
+const BAN_KEY = 'fx-advisor-binance-ban';
+let bannedUntil = Number(globalThis.window?.localStorage.getItem(BAN_KEY)) || 0;
+export const banLeft = () => Math.max(0, bannedUntil - Date.now());
+
+function rememberBan(until) {
+  bannedUntil = Math.max(bannedUntil, until);
+  globalThis.window?.localStorage.setItem(BAN_KEY, bannedUntil);
+}
+
+/** Số dòng cần xin: Binance tính phí theo limit nên chỉ xin vừa đủ khoảng thời gian còn thiếu. */
+export const limitFor = (stream, from, end) => Math.min(stream.limit, Math.ceil((end - from) / stream.step) + 2);
+
 export async function binance(path) {
   for (let attempt = 0; ; attempt++) {
+    if (banLeft()) throw new Error(`Binance đang tạm chặn mạng này, còn ${Math.ceil(banLeft() / MIN)} phút`);
     const res = await fetch(API + path);
     if (res.ok) {
       // Giới hạn 2400 weight/phút mỗi IP; gần chạm thì đợi sang phút sau.
       if (Number(res.headers.get('x-mbx-used-weight-1m')) > 1900) await sleep(MIN - (Date.now() % MIN) + 500);
       return res.json();
     }
-    if (res.status === 418 || attempt === 3 || (res.status < 500 && res.status !== 429)) {
+    if (res.status === 418) {
+      const text = await res.text();
+      rememberBan(Number(text.match(/until (\d{13})/)?.[1]) || Date.now() + 5 * MIN);
+      continue;
+    }
+    if (attempt === 3 || (res.status < 500 && res.status !== 429)) {
       throw new Error(`Binance ${res.status}: ${(await res.text()).slice(0, 150)}`);
     }
     await sleep(1000 * (Number(res.headers.get('retry-after')) || 2 ** attempt));
@@ -160,7 +179,7 @@ async function syncStream(stream, cursor, now, store) {
     const end = Math.min(from + stream.span - 1, useOld ? now - API_KEEPS - 1 : now);
     const page = useOld
       ? await stream.old(from, end)
-      : (await binance(`${stream.path}&startTime=${from}&endTime=${end}&limit=${stream.limit}`))
+      : (await binance(`${stream.path}&startTime=${from}&endTime=${end}&limit=${limitFor(stream, from, end)}`))
           .filter((raw) => stream.closed(raw, now))
           .map(stream.row);
     from = end + 1;
