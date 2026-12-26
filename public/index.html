@@ -76,16 +76,33 @@
 
   <dialog id="board" aria-label="Xếp hạng và backtest chiến lược">
     <section id="board-browse">
-    <header>
-      <strong id="board-title"></strong>
-      <select id="board-sort" aria-label="Sắp xếp">
-        <option value="profit">Lời nhất trước</option>
-        <option value="winRate">Thắng nhiều nhất trước</option>
-      </select>
-      <button id="board-close" class="quiet" type="button">Đóng</button>
-    </header>
-    <p id="board-note" class="note" role="status"></p>
-    <div id="board-list"></div>
+      <header>
+        <strong>Xếp hạng chiến lược</strong>
+        <button id="board-close" class="quiet" type="button">Đóng</button>
+      </header>
+      <div id="board-symbols" role="group" aria-label="Mã">
+        <button type="button" value="XAUUSDT">Vàng</button>
+        <button type="button" value="BTCUSDT">BTC</button>
+      </div>
+      <p id="board-note" class="note" role="status"></p>
+      <div id="board-filters">
+        <input id="board-search" type="search" placeholder="Tìm tên hoặc #số video" aria-label="Tìm chiến lược">
+        <select id="board-frame" aria-label="Khung">
+          <option value="">Mọi khung</option>
+          <option>5m</option>
+          <option>15m</option>
+          <option>1h</option>
+        </select>
+        <select id="board-sort" aria-label="Sắp xếp">
+          <option value="profit">Lời nhất trước</option>
+          <option value="winRate">Thắng nhiều nhất trước</option>
+          <option value="trades">Nhiều lệnh nhất trước</option>
+          <option value="name">Theo tên</option>
+        </select>
+        <label class="check"><input id="board-usable" type="checkbox"> Chỉ loại dùng được</label>
+      </div>
+      <p id="board-count" class="note"></p>
+      <div id="board-list"></div>
     </section>
     <section id="test" hidden>
       <header>
@@ -104,6 +121,7 @@
         <label class="check"><input id="test-trend" type="checkbox" checked> Chỉ thuận trend 4H</label>
         <label class="check"><input id="test-fees" type="checkbox" checked> Trừ phí Binance</label>
       </div>
+      <p id="test-rules" class="note"></p>
       <p id="test-note" class="note" role="status"></p>
       <div id="test-body"></div>
     </section>

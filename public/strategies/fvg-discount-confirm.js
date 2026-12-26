@@ -1,10 +1,10 @@
-// FVG nửa giá tốt + nến xác nhận. Video: #77.
+// FVG nửa giá tốt + nến xác nhận. Video: #77, #79.
 import { breaksSwing } from './lib.js';
 
 export default {
   id: 'fvg-discount-confirm',
   name: 'FVG nửa giá tốt + nến xác nhận',
-  videos: [77],
+  videos: [77, 79],
   rules: 'FVG chưa bị chạm ở nửa dưới của nhịp vừa phá cấu trúc; vào khi nến chạm và đóng lại trên vùng. Target ở đỉnh nhịp.',
   signals(x) {
     const out = [];

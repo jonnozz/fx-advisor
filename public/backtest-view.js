@@ -158,6 +158,7 @@ export function createBacktestView({ getMarket }) {
     $('board-browse').hidden = true;
     $('test').hidden = false;
     $('test-title').textContent = `${row.name} · ${symbol} ${row.frame}`;
+    $('test-rules').textContent = `${row.rules} Video ${row.videos.map((v) => `#${v}`).join(', ')}.`;
     $('test-body').replaceChildren();
     note('Đang tải nến…');
     try {

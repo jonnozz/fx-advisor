@@ -103,6 +103,18 @@ export function createContext(frameMs, rows, h4, daily) {
   x.pivot = at(daily, DAY, (p) => (D[0][p] + D[1][p] + D[2][p]) / 3);
   x.dayHigh = at(daily, DAY, (p) => D[0][p]);
   x.dayLow = at(daily, DAY, (p) => D[1][p]);
+  // FVG 4H gần nhất còn chưa bị đóng cửa xuyên qua, trong 30 nến 4H: [mép gần, mép xa].
+  const [h4High, h4Low] = [column(h4, 2), column(h4, 3)], gaps = { 1: [], [-1]: [] };
+  for (const s of [1, -1]) {
+    let last = null;
+    for (let p = 0; p < h4.length; p++) {
+      if (last && (p - last.at > 30 || s * (c4[p] - last.zone[1]) < 0)) last = null;
+      if (p > 1 && (s > 0 ? h4Low[p] > h4High[p - 2] : h4High[p] < h4Low[p - 2])) last = { at: p, zone: s > 0 ? [h4Low[p], h4High[p - 2]] : [h4High[p], h4Low[p - 2]] };
+      gaps[s].push(last?.zone ?? null);
+    }
+  }
+  const h4At = at(h4, 4 * 3600e3, (p) => p + 1);
+  x.gap4h = (i, s) => (h4At[i] ? gaps[s][h4At[i] - 1] : null);
   return x;
 }
 
@@ -270,3 +282,69 @@ export function zones(x, mode) {
   });
 }
 const breaksLevel = (x, i, s) => { const level = (s > 0 ? x.swing.high : x.swing.low)[i - 1]; return s * (x.c[i] - level) > 0 && s * (x.c[i - 1] - level) <= 0; };
+
+/** Trend Meter: hướng khi cả 5 thành phần đồng ý (0 nếu không) và hướng của riêng MACD. */
+export function trendMeter(x) {
+  const m = map(x.n, (i) => x.ema(8)[i] - x.ema(21)[i]), signal = ema(m, 5), macd = map(x.n, (i) => sign(m[i] - signal[i]));
+  const all = map(x.n, (i) => {
+    const s = macd[i];
+    return s * (x.rsi(13)[i] - 50) > 0 && s * (x.rsi(5)[i] - 50) > 0 && s * (x.ema(5)[i] - x.ema(11)[i]) > 0 && s * (x.ema(13)[i] - x.sma(36)[i]) > 0 ? s : 0;
+  });
+  return { all, macd };
+}
+
+/** Kênh hồi quy tuyến tính n nến tới nến i: độ dốc mỗi nến, giá giữa kênh, nửa bề rộng (2 độ lệch chuẩn). */
+export function channel(c, n) {
+  const [slope, middle, width] = [filled(c.length), filled(c.length), filled(c.length)], mean = (n - 1) / 2, sxx = (n * (n * n - 1)) / 12;
+  for (let i = n - 1; i < c.length; i++) {
+    let sy = 0, sxy = 0, syy = 0;
+    const base = c[i];
+    for (let k = 0; k < n; k++) { const y = c[i - n + 1 + k] - base; sy += y; sxy += (k - mean) * y; syy += y * y; }
+    slope[i] = sxy / sxx;
+    middle[i] = base + sy / n + slope[i] * mean;
+    width[i] = 2 * Math.sqrt(Math.max(0, (syy - (sy * sy) / n - slope[i] * sxy) / n));
+  }
+  return { slope, middle, width };
+}
+
+/**
+ * Vùng cung cầu: nến ngược chiều cuối cùng trước cú phá swing. Vào ở giá mở nến sau khi giá quay về chạm vùng lần đầu.
+ * filter(zone, i, side): zone có origin, at (nến phá), swept (đáy nhịp đã quét đáy trước), nearer (đã có vùng gần hơn bị xuyên qua).
+ * confirm: chờ nến râu dài rồi nến thuận chiều vượt nó.
+ */
+export function supplyDemand(x, { filter = () => true, confirm = false }) {
+  const out = [];
+  for (const s of [1, -1]) {
+    let zones = [];
+    for (let i = 251; i < x.n; i++) {
+      let broken = false;
+      const kept = [];
+      for (const z of zones) {
+        if (s * (x.c[i] - z.far) < 0) { broken = true; continue; }
+        if (i - z.at <= 200) kept.push(z);
+      }
+      zones = kept;
+      if (broken) for (const z of zones) z.nearer = true;
+      zones = zones.filter((z) => {
+        if (!z.hit) {
+          if (s * (x.down(i, s) - z.near) > 0) return true;
+          if (!filter(z, i, s)) return false;
+          if (!confirm) { out.push({ i, side: s, stop: z.stop, target: z.top }); return false; }
+          z.hit = i;
+        }
+        if (z.wick && s * (x.c[i] - x.up(z.wick, s)) > 0) { out.push({ i, side: s, stop: z.stop, target: z.top }); return false; }
+        const body = s > 0 ? Math.min(x.o[i], x.c[i]) : Math.max(x.o[i], x.c[i]);
+        if (s * (body - x.down(i, s)) > 0.5 * (x.h[i] - x.l[i])) z.wick = i;
+        return i - z.hit < 6;
+      });
+      if (!breaksSwing(x, i, s)) continue;
+      for (let j = i - 1; j > i - 25; j--) {
+        if (s * (x.c[j] - x.o[j]) >= 0) continue;
+        const low = (s > 0 ? x.swing.low : x.swing.high)[i], before = (s > 0 ? x.swing.prevLow : x.swing.prevHigh)[i], swept = s * (low - before) < 0, far = x.down(j, s);
+        zones.push({ origin: j, at: i, near: x.up(j, s), far, swept, stop: (swept && s * (low - far) < 0 ? low : far) - s * 0.1 * x.atr[i], top: x.up(i, s) });
+        break;
+      }
+    }
+  }
+  return out;
+}

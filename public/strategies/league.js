@@ -5,8 +5,8 @@ import { createContext, simulate } from './lib.js';
 
 const DAY = 86_400_000;
 export const FRAMES = { '5m': 300_000, '15m': 900_000, '1h': 3_600_000 };
-/** Đạt: lời ở cả hai nửa thời gian, từ 100 lệnh, và mức lời khó do may (t từ 2). Theo dõi: lời ở cả hai nửa nhưng chưa đủ chắc. */
-export const VERDICTS = { good: 'đạt', watch: 'theo dõi', few: 'quá ít lệnh', bad: 'không dùng' };
+/** Đạt: lời ở cả hai nửa thời gian, từ 100 lệnh, và mức lời khó do may (t từ 2). Theo dõi: lời ở cả hai nửa nhưng chưa đủ chắc. Lời không đều: tính chung có lời nhưng một nửa thời gian lỗ. */
+export const VERDICTS = { good: 'đạt', watch: 'theo dõi', uneven: 'lời không đều', few: 'quá ít lệnh', bad: 'lỗ' };
 
 const sum = (list, f) => list.reduce((total, x) => total + f(x), 0);
 const round = (x, digits = 2) => (Number.isFinite(x) ? Number(x.toFixed(digits)) : null);
@@ -20,7 +20,7 @@ const rounded = (m) => ({ trades: m.trades, winRate: round(m.winRate, 0), breake
 
 function verdictOf(all, halves) {
   if (all.trades < 30) return 'few';
-  if (!halves.every((h) => h.profitFactor > 1)) return 'bad';
+  if (!halves.every((h) => h.profitFactor > 1)) return all.profitFactor > 1 ? 'uneven' : 'bad';
   return all.trades >= 100 && all.t >= 2 ? 'good' : 'watch';
 }
 
@@ -57,16 +57,17 @@ export function rank(candles) {
       halves: halves.map((h) => round(h.profitFactor)), last90Days: rounded(measure(trades.filter((t) => t.time > to - 90 * DAY))),
     };
   });
-  return { to: Math.max(...runs.map((r) => r.to)), rows, followWinRate: followTop(runs, (m) => m.winRate), followProfit: followTop(runs, (m) => (Number.isNaN(m.profitFactor) ? 0 : m.profitFactor)) };
+  const frames = Object.keys(FRAMES).map((frame) => ({ frame, candles: candles[frame].length, from: candles[frame][0][0] }));
+  return { to: Math.max(...runs.map((r) => r.to)), frames, rows, followWinRate: followTop(runs, (m) => m.winRate), followProfit: followTop(runs, (m) => (Number.isNaN(m.profitFactor) ? 0 : m.profitFactor)) };
 }
 
-const ORDER = ['good', 'watch', 'few', 'bad'];
+const ORDER = ['good', 'watch', 'uneven', 'few', 'bad'];
 export const byProfit = (a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (b.profitFactor ?? 0) - (a.profitFactor ?? 0);
 export const byWinRate = (a, b) => (a.verdict === 'few') - (b.verdict === 'few') || b.winRate - a.winRate;
 export const strategyOf = (id) => STRATEGIES.find((s) => s.id === id);
 
 /** Số nến cần để tính tín hiệu hiện tại giống như khi có toàn bộ lịch sử. */
-export const LIVE_ROWS = { '5m': 3000, '15m': 3000, '1h': 3000, '4h': 1500, '1d': 60 };
+export const LIVE_ROWS = { '5m': 3000, '15m': 3000, '1h': 3000, '4h': 1500, '1d': 120 };
 
 /** Lệnh hiện tại của từng dòng trong bảng: vừa xuất hiện, đang chờ khớp, đang chạy, hoặc null. */
 export function currentTrades(rows, candles) {
