@@ -116,9 +116,9 @@ details.steps { margin-bottom: 8px; }
 #board header strong { flex: 1; font-size: 1.15rem; }
 #board select { font: inherit; font-size: .9rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
 #board .note { padding: 0; }
-#board-symbols { display: flex; gap: 6px; }
-#board-symbols button { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 6px 20px; }
-#board-symbols [aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+:is(#board-symbols, #board-providers) { display: flex; gap: 6px; }
+:is(#board-symbols, #board-providers) button { background: var(--panel); color: var(--text); border: 1px solid var(--line); padding: 6px 20px; }
+:is(#board-symbols, #board-providers) [aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 #board-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 #board-search { flex: 1 1 180px; width: auto; padding: 5px 10px; font-size: .9rem; }
 #board .check { display: flex; align-items: center; gap: 6px; font-size: .9rem; }
@@ -132,6 +132,11 @@ details.steps { margin-bottom: 8px; }
 #board-list tbody tr { cursor: pointer; }
 #board-list tbody tr:hover { background: var(--panel); }
 #board-list td button { padding: 0; color: var(--text); font-weight: 600; text-align: left; }
+#board-providers { flex-wrap: wrap; }
+#board-providers button { padding: 4px 14px; font-size: .9rem; }
+#board-provider p { margin: 0; }
+#board .note a { color: var(--accent); }
+#board-list td .source { display: block; color: var(--muted); }
 #board-list td .now { display: block; color: var(--accent); }
 #board-list :is(.uneven, .few, .bad) :is(td, button) { color: var(--muted); }
 #board-list td:last-child { white-space: nowrap; color: var(--muted); }

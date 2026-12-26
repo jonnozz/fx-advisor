@@ -1,4 +1,6 @@
 // Màn hình backtest một chiến lược. Máy đang mở app tự đọc nến, tự chạy code chiến lược và tự vẽ.
+import { loadNotes } from './providers/index.js';
+
 const $ = (id) => document.getElementById(id);
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -152,17 +154,37 @@ export function createBacktestView({ getMarket }) {
     body.replaceChildren(node('dl', 'facts', ...facts.map(([k, v]) => node('div', '', node('dt', '', k), node('dd', '', v)))), equityChart(steps, capital, width), monthTable(steps), node('h3', '', 'Từng lệnh trên nến'), detail, list, more);
   }
 
+  /** Luật và link tới video gốc. */
+  async function showSource({ rules, videos, provider }, mine) {
+    const show = (items) => $('test-rules').replaceChildren(`${rules} Nguồn: ${provider.name}, video `, ...items.flatMap((item, i) => (i ? [', ', item] : [item])), '.');
+    show(videos.map((v) => `#${v}`));
+    try {
+      const notes = await loadNotes(provider);
+      if (mine !== turn) return;
+      show(videos.map((v) => {
+        const video = notes.find((n) => n.n === v), link = node('a', '', `#${v}`);
+        link.href = `https://www.youtube.com/watch?v=${encodeURIComponent(video.id)}`;
+        link.title = video.title;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        return link;
+      }));
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
   async function open(symbol, row) {
     const mine = ++turn, note = (text) => { if (mine === turn) $('test-note').textContent = text; };
     state = null;
     $('board-browse').hidden = true;
     $('test').hidden = false;
     $('test-title').textContent = `${row.name} · ${symbol} ${row.frame}`;
-    $('test-rules').textContent = `${row.rules} Video ${row.videos.map((v) => `#${v}`).join(', ')}.`;
+    showSource(row, mine);
     $('test-body').replaceChildren();
     note('Đang tải nến…');
     try {
-      const [{ FRAMES, strategyOf, trendOnly }, { createContext, simulate }] = await Promise.all([import('./strategies/league.js'), import('./strategies/lib.js')]);
+      const [{ FRAMES, trendOnly }, { createContext, simulate }] = await Promise.all([import('./backtest/league.js'), import('./backtest/lib.js')]);
       const market = getMarket(symbol), total = {}, finished = {};
       const load = (frame) => market.readAll(`kline_${frame}`, (done, all) => {
         [finished[frame], total[frame]] = [done, all];
@@ -173,7 +195,7 @@ export function createBacktestView({ getMarket }) {
       if (mine !== turn) return;
       note('Đang chạy backtest…');
       await new Promise((done) => setTimeout(done, 30)); // để màn hình kịp hiện dòng trên
-      const started = performance.now(), x = createContext(FRAMES[row.frame], candles, h4, daily), signals = strategyOf(row.id).signals(x);
+      const started = performance.now(), x = createContext(FRAMES[row.frame], candles, h4, daily), signals = row.strategy.signals(x);
       if (mine !== turn) return;
       state = { x, signals, simulate, trendOnly };
       render();

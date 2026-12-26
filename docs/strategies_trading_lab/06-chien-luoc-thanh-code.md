@@ -1,8 +1,8 @@
 # Mỗi chiến lược một file code
 
-81 chiến lược trong `public/strategies/`, lấy từ 131 video. App và GitHub Actions chạy chung một bộ code.
+81 chiến lược trong `public/providers/tradinglab/strategies/`, lấy từ 131 video. App và GitHub Actions chạy chung một bộ code.
 
-- `lib.js`: chỉ báo, mẫu hình, mô phỏng lệnh. `league.js`: backtest tất cả rồi xếp hạng.
+- `public/backtest/`: máy chung cho mọi kênh, xem [cách thêm kênh](../providers.md).
 - `scripts/rank-strategies.mjs` chạy lại mỗi ngày bằng GitHub Actions trên nến trong Firestore, ghi vào `events/ranking-XAUUSDT` và `events/ranking-BTCUSDT`.
 - App: nút "Xếp hạng chiến lược", bấm "Xem backtest" thì máy đang mở app tự tải nến và tự chạy.
 

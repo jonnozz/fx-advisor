@@ -6,6 +6,8 @@
     "seed": "node scripts/seed.mjs",
     "rules": "node scripts/rules.mjs",
     "backfill": "node scripts/backfill.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "check": "node scripts/check-providers.mjs",
+    "rank": "node scripts/rank-strategies.mjs",
+    "deploy": "node scripts/check-providers.mjs && node scripts/deploy.mjs"
   }
 }

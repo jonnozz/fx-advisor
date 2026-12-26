@@ -4,7 +4,7 @@ on:
     - cron: '23 0 * * *'
   push:
     branches: [main]
-    paths: ['public/strategies/**', 'scripts/rank-strategies.mjs', '.github/workflows/strategies.yml']
+    paths: ['public/backtest/**', 'public/providers/**', 'scripts/rank-strategies.mjs', '.github/workflows/strategies.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: node scripts/check-providers.mjs
       - run: node scripts/rank-strategies.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT_BASE_64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE_64 }}

@@ -8,7 +8,7 @@ const MAX_TOOL_ROUNDS = 8;
 const MAX_HISTORY = 60; // số tin gần nhất gửi kèm, để chat dài không vượt giới hạn và tốn tiền
 const RANKING_PROMPT =
   'Đọc get_strategy_ranking: signalsNow là lệnh các chiến lược đang có. Ưu tiên loại "đạt"; loại "theo dõi" thì nói rõ là chưa đủ chắc; không dùng loại khác để vào lệnh. ' +
-  'Khi đưa lệnh từ bảng này: nêu tên chiến lược, khung, hướng, giá vào, stop, target (target null thì thoát khi chỉ báo đổi chiều), rủi ro không quá maxRiskPercent, tỉ lệ thắng kèm số lệnh và tỉ lệ cần để hòa vốn. ' +
+  'Khi đưa lệnh từ bảng này: nêu tên chiến lược, kênh dạy (provider) và số video, khung, hướng, giá vào, stop, target (target null thì thoát khi chỉ báo đổi chiều), rủi ro không quá maxRiskPercent, tỉ lệ thắng kèm số lệnh và tỉ lệ cần để hòa vốn. ' +
   'Các lệnh trái hướng nhau thì khuyên đứng ngoài. Không gọi chiến lược là tốt chỉ vì tỉ lệ thắng cao: phải có profitFactor trên 1. ';
 const GOLD_PROMPT =
   'Khi được hỏi nên mua hay bán, có tín hiệu không, hoặc nên dùng chiến lược nào: gọi get_signals và get_strategy_ranking trong cùng lượt, chỉ dựa vào hai kết quả đó; tín hiệu của get_signals được ưu tiên. ' +
