@@ -96,5 +96,21 @@ export function openMarket(app, market) {
     return { fields: stream.fields, rows: rows.slice(-count) };
   }
 
-  return { refresh, readRows };
+  /** Toàn bộ dòng của một loại dữ liệu, tải nhiều khối cùng lúc. onProgress(số khối xong, tổng số khối). */
+  async function readAll(name, onProgress = () => {}) {
+    const stream = streams.find((s) => s.name === name), starts = [], chunks = [];
+    for (let start = chunkStart(stream, stream.since); start <= cursors[name]; start += chunkSpan(stream)) starts.push(start);
+    let next = 0, done = 0;
+    onProgress(0, starts.length);
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (next < starts.length) {
+        const i = next++;
+        chunks[i] = await readChunk(stream, starts[i]);
+        onProgress(++done, starts.length);
+      }
+    }));
+    return chunks.flat();
+  }
+
+  return { refresh, readRows, readAll };
 }

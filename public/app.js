@@ -9,6 +9,7 @@ import { MARKETS, banLeft } from './market.js';
 import { openMarket } from './market-store.js';
 import { createToolRunner } from './market-tools.js';
 import { describeSignal, watchSignals } from './signal-watch.js';
+import { createStrategyBoard } from './strategy-board.js';
 import { createSkillEditor } from './skill-editor.js';
 import { RESERVED, expandSkill, openSkills } from './skills.js';
 
@@ -557,6 +558,8 @@ const skillEditor = createSkillEditor({ getSkills: () => skills, getStore: () =>
   pick(skill);
 } });
 $('open-skills').addEventListener('click', () => skillEditor.open());
+const board = createStrategyBoard({ getSymbol: () => symbol, getMarket: (name) => markets[name] });
+$('open-board').addEventListener('click', () => board.open());
 
 function runCommand(name) {
   setInput('');

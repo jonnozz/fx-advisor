@@ -2,6 +2,7 @@
 import { loadEvents, loadMacro, loadNews, loadWeeks } from './events.js';
 import { INDICATOR_FIELDS, indicators } from './indicators.js';
 import { INTERVALS, binance } from './market.js';
+import { readRanking } from './strategy-ranking.js';
 
 const MAX_ROWS = 300;
 const NO_MARKET = new Set(['get_events', 'get_news', 'get_macro', 'read_strategies']); // không cần nến mới
@@ -38,6 +39,10 @@ export const toolsFor = (symbol) => [
     every: { type: 'integer', description: 'Chỉ lấy 1 dòng mỗi n dòng để xem khoảng dài hơn, vd. 12 = mỗi giờ. Mặc định 1' },
   }, ['type']),
   ...(symbol === 'XAUUSDT' ? [tool('get_signals', 'Kiểu thị trường hiện tại (trend tăng, trend giảm, đi ngang) và tín hiệu của 5 bộ kết hợp: giá vào, stop, target, bộ lọc đang đạt/thiếu, kết quả backtest. Luôn gọi khi được hỏi nên mua/bán, có tín hiệu không, hay nên dùng chiến lược nào.', {}, [])] : []),
+  tool('get_strategy_ranking', `Bảng xếp hạng ${symbol}: mỗi chiến lược trong video là một đoạn code, được backtest lại mỗi ngày sau phí Binance. Trả về tỉ lệ thắng, tỉ lệ cần để hòa vốn, profitFactor (kiếm về bao nhiêu cho mỗi 1 đồng lỗ), 90 ngày gần nhất và signal đang có ngay lúc này. Luôn gọi khi được hỏi nên mua/bán, vào lệnh gì, chiến lược nào đang tốt.`, {
+    sort: { type: 'string', enum: ['profit', 'winRate'], description: 'Mặc định profit' },
+    keyword: { type: 'string', description: 'Lọc theo tên hoặc số video, vd. supertrend hoặc #21. Dùng khi hỏi về một chiến lược cụ thể' },
+  }, []),
   tool('read_strategies', 'Tra ghi chú 165 video chiến lược TradingLab. Dùng ít nhất một tham số.', {
     videos: { type: 'array', items: { type: 'integer' }, description: 'Số video, tối đa 6; trả về luật đầy đủ' },
     group: { type: 'string', enum: [...'ABCDEFGHIJKL'], description: 'A quét thanh khoản+FVG, B AMD/phiên, C supply/demand, D FVG/Fibonacci, E phá giả, F thuận trend bằng indicator, G đảo chiều, H breakout, I volume profile, J bộ lọc, K quản lý vốn, L không dùng cho vàng; trả về danh sách rút gọn' },
@@ -86,6 +91,17 @@ export function createToolRunner(symbol, market, getLivePrice, getSignals) {
     async get_signals() {
       if (symbol !== 'XAUUSDT') throw new Error(`chưa có tín hiệu cho ${symbol}`);
       return JSON.stringify(await getSignals());
+    },
+    async get_strategy_ranking({ sort, keyword }) {
+      const { byProfit, byWinRate } = await import('./strategies/league.js'), { rows, updated, to, followWinRate, followProfit } = await readRanking(symbol, market);
+      const word = keyword?.trim().toLowerCase(), video = Number(word?.match(/^#?(\d+)$/)?.[1]);
+      const found = rows.filter((r) => !word || (video ? r.videos.includes(video) : `${r.id} ${r.name}`.toLowerCase().includes(word))).sort(sort === 'winRate' ? byWinRate : byProfit);
+      const show = ({ id, verdict, from, signal, ...r }) => ({ ...r, since: vnTime(from).slice(0, 10), signal: signal && { ...signal, time: vnTime(signal.time) } });
+      return JSON.stringify({
+        updated: vnTime(updated), dataTo: vnTime(to), counts: Object.fromEntries(Map.groupBy(rows, (r) => r.verdictName).entries().map(([k, v]) => [k, v.length])),
+        signalsNow: rows.filter((r) => r.signal?.fresh).sort(byProfit).map(show), ranking: found.slice(0, 12).map(show),
+        testFollowing3HighestWinRate: followWinRate, testFollowing3MostProfitable: followProfit,
+      });
     },
     async read_strategies({ videos, group, keyword }) {
       const all = await loadStrategies();

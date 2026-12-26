@@ -31,6 +31,7 @@ export function describeStep(name, rawArgs, result, symbol) {
   const failed = /^Lỗi đọc dữ liệu|^Không có skill|^Tham số/.test(result);
   const title = {
     get_signals: () => 'Kiểm tra 5 bộ luật vào lệnh',
+    get_strategy_ranking: () => `Xem xếp hạng chiến lược ${symbol} và tín hiệu đang có`,
     get_candles: () => `Đọc ${rows()} nến ${args.interval} ${symbol}${args.indicators ? ' kèm chỉ báo' : ''}${until}`,
     get_stats: () => `Đọc ${STAT_NAMES[args.type] ?? args.type} ${symbol}${until}`,
     get_snapshot: () => `Xem giá đang chạy, funding, open interest của ${symbol}`,
@@ -51,9 +52,17 @@ export function describeStep(name, rawArgs, result, symbol) {
       `• 24h: ${livePrices.map((p) => `${p.name} ${p.change24hPercent > 0 ? '+' : ''}${p.change24hPercent}%`).join(', ')}`,
     ].filter(Boolean);
   };
+  const rankingLines = () => {
+    const { counts, signalsNow, ranking } = JSON.parse(result);
+    return [
+      `Backtest: ${Object.entries(counts).map(([name, n]) => `${n} ${name}`).join(', ')}.`,
+      ...ranking.slice(0, 5).map((r) => `• ${r.name}, khung ${r.frame} (${r.verdictName}): thắng ${r.winRate}% trong ${r.trades} lệnh, hòa vốn cần ${r.breakeven}%, mất 1 kiếm về ${r.profitFactor}.`),
+      signalsNow.length ? `Đang có tín hiệu: ${signalsNow.map((r) => `${r.name} ${r.frame} ${sideName(r.signal.side)} ở ${r.signal.entry}`).join('; ')}.` : 'Không chiến lược nào dùng được đang có tín hiệu mới.',
+    ];
+  };
   if (failed) return { title: `${title}: không được`, lines: [result.slice(0, 300)] };
   try {
-    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : name === 'get_news' ? newsLines() : name === 'get_macro' ? macroLines() : [] };
+    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : name === 'get_strategy_ranking' ? rankingLines() : name === 'get_news' ? newsLines() : name === 'get_macro' ? macroLines() : [] };
   } catch (err) {
     console.error(err);
     return { title, lines: [] };

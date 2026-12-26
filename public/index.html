@@ -39,6 +39,7 @@
         <p id="list-note" class="note"></p>
       </div>
       <footer>
+        <button id="open-board" class="quiet" type="button">Xếp hạng chiến lược</button>
         <button id="open-skills" class="quiet" type="button">Skill</button>
         <button id="install" class="quiet" type="button" hidden>Cài app</button>
         <button id="notify" class="quiet" type="button" hidden>Bật báo tín hiệu</button>
@@ -72,6 +73,41 @@
     <button id="menu-archive" class="quiet" type="button">Lưu trữ</button>
     <button id="menu-delete" class="quiet" type="button">Xóa</button>
   </div>
+
+  <dialog id="board" aria-label="Xếp hạng và backtest chiến lược">
+    <section id="board-browse">
+    <header>
+      <strong id="board-title"></strong>
+      <select id="board-sort" aria-label="Sắp xếp">
+        <option value="profit">Lời nhất trước</option>
+        <option value="winRate">Thắng nhiều nhất trước</option>
+      </select>
+      <button id="board-close" class="quiet" type="button">Đóng</button>
+    </header>
+    <p id="board-note" class="note" role="status"></p>
+    <div id="board-list"></div>
+    </section>
+    <section id="test" hidden>
+      <header>
+        <button id="test-back" class="quiet" type="button" aria-label="Về bảng xếp hạng">‹</button>
+        <strong id="test-title"></strong>
+      </header>
+      <div id="test-options">
+        <label>Vốn (USDT) <input id="test-capital" type="number" min="1" value="1000" inputmode="decimal"></label>
+        <label>Rủi ro mỗi lệnh (%) <input id="test-risk" type="number" min="0.1" max="100" step="0.1" value="1" inputmode="decimal"></label>
+        <label>Khoảng <select id="test-period">
+          <option value="0">Toàn bộ</option>
+          <option value="365">1 năm gần nhất</option>
+          <option value="90">90 ngày gần nhất</option>
+          <option value="30">30 ngày gần nhất</option>
+        </select></label>
+        <label class="check"><input id="test-trend" type="checkbox" checked> Chỉ thuận trend 4H</label>
+        <label class="check"><input id="test-fees" type="checkbox" checked> Trừ phí Binance</label>
+      </div>
+      <p id="test-note" class="note" role="status"></p>
+      <div id="test-body"></div>
+    </section>
+  </dialog>
 
   <dialog id="skills" aria-label="Quản lý skill">
     <section id="skill-browse">

@@ -108,3 +108,56 @@ details.steps { margin-bottom: 8px; }
 .step { margin: 8px 0 0 4px; padding-left: 10px; border-left: 2px solid var(--line); overflow-wrap: anywhere; }
 .step b { font-weight: 600; color: var(--text); }
 .step p { margin: 3px 0; }
+
+#board { width: min(860px, calc(100% - 24px)); height: min(860px, calc(100% - 24px)); padding: 14px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 12px; }
+#board-browse, #test { height: 100%; display: flex; flex-direction: column; gap: 10px; }
+#board::backdrop { background: rgb(0 0 0 / .45); }
+#board header { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+#board header strong { flex: 1; font-size: 1.15rem; }
+#board select { font: inherit; font-size: .9rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+#board .note { padding: 0; }
+#board-list { flex: 1; min-height: 0; overflow-y: auto; }
+#board-list .card { margin-bottom: 8px; }
+#board-list summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 4px 0; }
+.verdict { float: right; font-size: .85rem; color: var(--muted); }
+.verdict.good { color: var(--accent); font-weight: 600; }
+.card .now { color: var(--text); font-weight: 600; }
+#test-options { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; }
+#test-options label { display: grid; gap: 2px; font-size: .85rem; color: var(--muted); }
+#test-options input[type=number] { width: 110px; padding: 5px 8px; color: var(--text); }
+#test-options .check { display: flex; align-items: center; gap: 6px; padding: 6px 0; }
+#test-options .check input { width: auto; }
+#test { overflow-y: auto; }
+#test > * { flex-shrink: 0; }
+#test header { position: sticky; top: 0; z-index: 1; background: var(--bg); }
+#test-body { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 560px) { #board-browse header strong { flex-basis: 100%; } #board-sort { flex: 1; } }
+#test-body > * { flex-shrink: 0; }
+#test-body h3, #test-body p { margin: 0; }
+#test-body h3 { font-size: 1rem; }
+#test-body summary { cursor: pointer; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 0; }
+.facts dt { font-size: .85rem; color: var(--muted); }
+.facts dd { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.chart { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.chart svg { display: block; width: 100%; touch-action: pan-y; }
+.chart text { fill: var(--muted); font-size: 12px; }
+.chart .equity { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
+.chart .base, .chart .cursor { stroke: var(--muted); stroke-width: 1; }
+.chart .base { stroke-dasharray: 3 4; }
+.chart .dot { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.chart .rise { stroke: var(--accent); fill: var(--panel); }
+.chart .fall { stroke: var(--error); fill: var(--error); }
+.chart .held { fill: var(--muted); opacity: .12; }
+.chart .level { stroke: var(--text); stroke-width: 1.5; }
+.chart .level.stop { stroke: var(--error); stroke-dasharray: 5 3; }
+.chart .level.target { stroke: var(--accent); stroke-dasharray: 5 3; }
+#test-body table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+#test-body th, #test-body td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+#test-body th:first-child, #test-body td:first-child { text-align: left; }
+.trades { display: grid; }
+.trades button { display: grid; grid-template-columns: 1.2fr .5fr 1.6fr 1.1fr; gap: 8px; padding: 7px 8px; border-radius: 0; border-bottom: 1px solid var(--line); background: none; color: var(--text); font-weight: 400; font-size: .88rem; text-align: left; font-variant-numeric: tabular-nums; }
+.trades button span:last-child { text-align: right; }
+.trades [aria-pressed=true] { background: var(--panel); font-weight: 600; }
+#test-body .up { color: var(--accent); }
+#test-body .down { color: var(--error); }

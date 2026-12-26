@@ -125,6 +125,7 @@ export async function loadWeeks(from, to) {
 }
 
 export const loadMacro = () => readDoc('macro');
+export const loadRanking = (symbol) => readDoc(`ranking-${symbol}`);
 
 function daysBetween(from, to, max) {
   const days = [];

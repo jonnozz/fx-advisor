@@ -7,6 +7,7 @@ Tổng hợp từ [playlist 165 video của TradingLab](https://www.youtube.com/
 3. [Kết hợp](03-ket-hop.md): cái nào đi với cái nào, kèm kết quả backtest trên nến XAUUSDT thật.
 4. [Báo cáo backtest](04-bao-cao-backtest.md): tỉ lệ thắng, profit factor, sụt giảm vốn, theo từng tháng.
 5. [Sự kiện kinh tế](05-su-kien-kinh-te.md): Fed, CPI, việc làm, BOJ, ECB, địa chính trị và lý do vàng chạy mạnh.
+6. [Mỗi chiến lược một file code](06-chien-luoc-thanh-code.md): 47 chiến lược chạy tự động, cách xếp hạng và kết quả.
 
 Dữ liệu gốc: [strategies.json](../../public/strategies.json). Mã backtest: [backtest.py](../../research/backtest.py), [regime.py](../../research/regime.py). Bộ tính tín hiệu của app: [signals.js](../../public/signals.js).
 
