@@ -125,12 +125,22 @@ function startSignals() {
       render(addMessage('assistant signal', ''), text);
       $('messages').scrollTop = $('messages').scrollHeight;
       history.push({ role: 'assistant', content: text });
-      if (canNotify && Notification.permission === 'granted') new Notification('FX Advisor: tín hiệu XAUUSDT', { body: text.replaceAll('**', '') });
+      notify(text.replaceAll('**', ''));
     },
   });
 }
 
-const canNotify = 'Notification' in window;
+const canNotify = 'Notification' in window && 'serviceWorker' in navigator;
+// Qua service worker vì Android và app đã cài trên iPhone không cho gọi new Notification().
+async function notify(body) {
+  if (!canNotify || Notification.permission !== 'granted') return;
+  try {
+    const worker = await navigator.serviceWorker.ready;
+    await worker.showNotification('FX Advisor: tín hiệu XAUUSDT', { body, icon: 'icons/icon-192.png' });
+  } catch (err) {
+    console.error(err);
+  }
+}
 const showNotifyButton = () => ($('notify').hidden = !canNotify || Notification.permission !== 'default');
 $('notify').addEventListener('click', async () => {
   await Notification.requestPermission();

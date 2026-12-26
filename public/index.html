@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>FX Advisor</title>
-  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#f6f7f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111614" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-180.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -29,6 +33,7 @@
       <span id="price" class="stale" title="Giá trực tiếp từ Binance, thay đổi 24h"><b id="price-value">…</b> <small id="price-change"></small></span>
       <small id="sync-status"></small>
       <span>
+        <button id="install" class="quiet" type="button" hidden>Cài app</button>
         <button id="notify" class="quiet" type="button" hidden>Bật báo tín hiệu</button>
         <button id="new-chat" class="quiet" type="button">Chat mới</button>
         <button id="logout" class="quiet" type="button">Đăng xuất</button>
@@ -40,6 +45,7 @@
       <button id="send">Gửi</button>
     </form>
   </main>
+  <script type="module" src="pwa.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>
