@@ -35,14 +35,25 @@ export function describeStep(name, rawArgs, result, symbol) {
     get_stats: () => `Đọc ${STAT_NAMES[args.type] ?? args.type} ${symbol}${until}`,
     get_snapshot: () => `Xem giá đang chạy, funding, open interest của ${symbol}`,
     get_events: () => `Tra lịch tin kinh tế${args.from || args.to ? ` ${args.from ?? ''} đến ${args.to ?? 'nay'}` : ''}`,
+    get_macro: () => 'Xem bối cảnh vĩ mô và các thị trường liên quan',
     get_news: () => `Đọc tin tức${args.keyword ? ` về ${args.keyword}` : ''}${args.from ? ` từ ${args.from}` : ' 2 ngày gần nhất'}`,
     read_strategies: () => `Tra ghi chú video${args.videos ? ` ${args.videos.map((v) => `#${v}`).join(', ')}` : ` ${args.keyword ?? `nhóm ${args.group}`}`}`,
     use_skill: () => `Dùng skill /${args.name}`,
   }[name]?.() ?? name;
   const newsLines = () => JSON.parse(result).news.slice(0, 8).map((n) => `• ${n.time.replace('T', ' ')} ${n.source}: ${n.title}`);
+  const macroLines = () => {
+    const { livePrices, series = [], funds = [] } = JSON.parse(result), pick = (name) => series.find((s) => s.name.startsWith(name));
+    const trend = (s) => s && `• ${s.name}: ${s.latest.value}${s.unit === '%' ? '%' : ''}${s.monthBefore ? `, tháng trước ${s.monthBefore.value}` : ''}`;
+    const inflation = pick('PCE lõi');
+    return [
+      ...['Lợi suất thực', 'Chỉ số USD', 'VIX'].map((n) => trend(pick(n))), inflation && `• PCE lõi Mỹ: ${inflation.yearPercent}% so với cùng kỳ (${inflation.period})`,
+      ...funds.slice(0, 1).map((f) => `• ${f.name}: mua ròng ${f.net} hợp đồng (${f.date})`),
+      `• 24h: ${livePrices.map((p) => `${p.name} ${p.change24hPercent > 0 ? '+' : ''}${p.change24hPercent}%`).join(', ')}`,
+    ].filter(Boolean);
+  };
   if (failed) return { title: `${title}: không được`, lines: [result.slice(0, 300)] };
   try {
-    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : name === 'get_news' ? newsLines() : [] };
+    return { title, lines: name === 'get_signals' ? signalLines(JSON.parse(result)) : name === 'get_news' ? newsLines() : name === 'get_macro' ? macroLines() : [] };
   } catch (err) {
     console.error(err);
     return { title, lines: [] };

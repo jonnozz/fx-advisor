@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - run: sudo apt-get install -y -qq poppler-utils > /dev/null
+        continue-on-error: true
       - run: node scripts/sync-events.mjs
         env:
           FIREBASE_SERVICE_ACCOUNT_BASE_64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE_64 }}

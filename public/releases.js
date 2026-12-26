@@ -36,3 +36,23 @@ export function fedResult(html) {
   if (['maintain', 'keep'].includes(verb)) return `giữ ${range}`;
   return `${['raise', 'increase'].includes(verb) ? 'tăng' : 'giảm'}${m[2] ? ` ${vn(number(m[2]))}` : ''} ${['raise', 'increase'].includes(verb) ? 'lên' : 'xuống'} ${range}`;
 }
+
+const dayText = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
+const percent = (s) => Number(s).toFixed(2).replace('.', ',');
+
+/** Lãi suất tiền gửi, là lãi suất chính của ECB. */
+export function ecbResult(html) {
+  const text = dayText(html);
+  const moved = text.match(/deposit facility[^.]{0,160}? will be (increased|decreased|raised|lowered|reduced) to (\d+\.\d+)%/i);
+  if (moved) return `${/increased|raised/i.test(moved[1]) ? 'tăng lên' : 'giảm xuống'} ${percent(moved[2])}%`;
+  const kept = text.match(/deposit facility[^.]{0,160}? will remain unchanged at (\d+\.\d+)%/i);
+  return kept ? `giữ ${percent(kept[1])}%` : undefined;
+}
+
+/** before: mức lãi suất lần họp trước, vì thông báo BOJ chỉ ghi mức mới. */
+export function bojResult(source, before) {
+  const text = source.replace(/\s+/g, ' '), rate = text.match(/overnight call rate to remain at around (\d+(?:\.\d+)?) percent/i)?.[1];
+  if (!rate) return undefined;
+  if (before === undefined) return `${percent(rate)}%`;
+  return Number(rate) === before ? `giữ ${percent(rate)}%` : `${Number(rate) > before ? 'tăng lên' : 'giảm xuống'} ${percent(rate)}%`;
+}

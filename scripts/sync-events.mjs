@@ -1,8 +1,10 @@
-// Tự cập nhật lịch tin, dự báo, kết quả và tiêu đề tin tức vào Firestore (events/*). GitHub Actions chạy mỗi 30 phút.
+// Tự cập nhật lịch tin, dự báo, kết quả, số liệu vĩ mô và tin tức vào Firestore (events/*). GitHub Actions chạy mỗi 30 phút.
 // Nguồn nào lỗi thì bỏ qua nguồn đó và giữ dữ liệu cũ; mọi nguồn cùng lỗi thì báo lỗi.
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { api, projectId } from './google.mjs';
-import { UNITS, blsActual, fedResult, fetchBls } from '../public/releases.js';
+import { get, readItems, readMacro, readNews } from './macro.mjs';
+import { UNITS, blsActual, bojResult, ecbResult, fedResult, fetchBls } from '../public/releases.js';
 
 const root = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/events`;
 const HOUR = 3600e3, DAY = 24 * HOUR;
@@ -18,12 +20,6 @@ async function readDoc(name) {
 }
 const writeDoc = (name, data) =>
   api('PATCH', `${root}/${name}`, { fields: { json: { stringValue: JSON.stringify(data) }, updatedAt: { integerValue: String(Date.now()) } } });
-
-async function get(url) {
-  const res = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; calendar-fetch)' }, signal: AbortSignal.timeout(30_000) });
-  if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} lỗi ${res.status}`), { status: res.status });
-  return res.text();
-}
 
 const attempt = async (name, run) => {
   try {
@@ -69,26 +65,28 @@ async function fedSchedule() {
   return found;
 }
 
-/** Tuần này: dự báo của CPI, việc làm, Fed; lịch BOJ, ECB; và các tin Mỹ quan trọng khác. */
-async function weekForecast() {
+const loadWeek = async () => JSON.parse(await get('https://nfs.faireconomy.media/ff_calendar_thisweek.json'));
+
+/** Dự báo của CPI, việc làm, Fed và lịch BOJ, ECB trong tuần. */
+function weekForecast(week) {
   const known = { 'CPI y/y': 'CPI', 'Non-Farm Employment Change': 'NFP', 'Federal Funds Rate': 'FOMC', 'BOJ Policy Rate': 'BOJ', 'Main Refinancing Rate': 'ECB' };
-  return JSON.parse(await get('https://nfs.faireconomy.media/ff_calendar_thisweek.json')).flatMap(({ title, country, date, impact, forecast, previous }) => {
+  return week.flatMap(({ title, country, date, forecast, previous }) => {
     const type = { USD: ['CPI', 'NFP', 'FOMC'], JPY: ['BOJ'], EUR: ['ECB'] }[country]?.includes(known[title]) ? known[title] : null;
-    if (!type && !(country === 'USD' && impact === 'High')) return [];
-    const event = { type: type ?? 'USD', time: iso(Date.parse(date)), ...(!type && { name: title }) };
+    if (!type) return [];
+    const event = { type, time: iso(Date.parse(date)) };
     if (UNITS[type]) return [{ ...event, ...(forecast && { forecast: parseFloat(forecast) }), ...(previous && { previous: parseFloat(previous) }), unit: UNITS[type] }];
     return [{ ...event, ...(forecast && { forecast }), ...(previous && { previous }) }];
   });
 }
 
 const dayOf = (e) => e.time.slice(0, 10);
-const keyOf = (e) => `${e.type}|${dayOf(e)}|${e.name ?? ''}`;
+const keyOf = (e) => `${e.type}|${dayOf(e)}`;
 
 export function mergeEvents(old, fresh, now) {
   const all = new Map(old.map((e) => [keyOf(e), e]));
   for (const e of fresh) {
     // Tin sắp tới bị dời ngày: bỏ ngày cũ cùng loại, cùng tháng.
-    if (Date.parse(e.time) > now && e.type !== 'USD') {
+    if (Date.parse(e.time) > now) {
       for (const [key, x] of all) if (x.type === e.type && Date.parse(x.time) > now && x.time.slice(0, 7) === e.time.slice(0, 7) && dayOf(x) !== dayOf(e)) all.delete(key);
     }
     const { approx, ...before } = all.get(keyOf(e)) ?? {};
@@ -110,12 +108,27 @@ async function fillResults(events, now) {
       if (actual !== undefined) Object.assign(e, { actual, unit: UNITS[type] });
     }
   }
-  for (const e of events.filter((x) => x.type === 'FOMC' && !x.result && lacksResult(x, now))) await fillFed(e);
+  for (const e of events.filter((x) => DECISIONS[x.type] && !x.result && lacksResult(x, now))) await attempt(`Kết quả ${e.type}`, async () => (await fillDecision(e), []));
 }
 
-async function fillFed(event) {
+const DECISIONS = {
+  FOMC: async (day) => fedResult(await get(`https://www.federalreserve.gov/newsevents/pressreleases/monetary${day.replaceAll('-', '')}a.htm`)),
+  async ECB(day) {
+    const item = (await readItems('https://www.ecb.europa.eu/rss/press.html')).find((n) => n.title === 'Monetary policy decisions' && new Date(n.time).toISOString().startsWith(day));
+    return item && ecbResult(await get(item.link));
+  },
+  /** BOJ chỉ công bố bằng PDF, đọc bằng pdftotext (poppler). */
+  async BOJ(day, events) {
+    const res = await fetch(`https://www.boj.or.jp/en/mopo/mpmdeci/mpr_${day.slice(0, 4)}/k${day.slice(2).replaceAll('-', '')}a.pdf`, { signal: AbortSignal.timeout(30_000) });
+    const last = events.findLast((e) => e.type === 'BOJ' && e.result && dayOf(e) < day)?.result.match(/(\d+),(\d+)%/), before = last && Number(`${last[1]}.${last[2]}`);
+    if (!res.ok) throw Object.assign(new Error(`BOJ lỗi ${res.status}`), { status: res.status });
+    return bojResult(execFileSync('pdftotext', ['-', '-'], { input: Buffer.from(await res.arrayBuffer()), encoding: 'utf8' }), before);
+  },
+};
+
+async function fillDecision(event) {
   try {
-    const result = fedResult(await get(`https://www.federalreserve.gov/newsevents/pressreleases/monetary${dayOf(event).replaceAll('-', '')}a.htm`));
+    const result = await DECISIONS[event.type](dayOf(event), calendar.events);
     if (result) event.result = result;
   } catch (err) {
     if (err.status !== 404) throw err; // 404 là chưa công bố
@@ -123,26 +136,15 @@ async function fillFed(event) {
 }
 
 // ---------- tin tức ----------
-const FEEDS = [
-  ['CNBC', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258'],
-  ['CNBC', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362'],
-  ['investingLive', 'https://investinglive.com/feed/'],
-];
-const decode = (s) => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/<[^>]*>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(n)).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
-
-async function readFeed([source, url]) {
-  const xml = await get(url);
-  const field = (item, name) => decode(item.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`))?.[1] ?? '');
-  return xml.split('<item>').slice(1).map((item) => ({ time: Date.parse(field(item, 'pubDate')), source, title: field(item, 'title'), summary: field(item, 'description').slice(0, 220), link: field(item, 'link') }))
-    .filter((n) => n.title && n.time);
-}
-
+const titleKey = (n) => n.title.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 80);
 async function saveNews(items) {
   let added = 0;
   for (const [day, list] of Map.groupBy(items, (n) => new Date(n.time).toISOString().slice(0, 10))) {
-    const old = (await readDoc(`news-${day}`)) ?? [], links = new Set(old.map((n) => n.link)), fresh = list.filter((n) => !links.has(n.link) && links.add(n.link));
+    const old = (await readDoc(`news-${day}`)) ?? [], seen = new Set(old.map(titleKey)), fresh = list.filter((n) => !seen.has(titleKey(n)) && seen.add(titleKey(n)));
     if (!fresh.length) continue;
-    await writeDoc(`news-${day}`, [...old, ...fresh].sort((a, b) => a.time - b.time));
+    let all = [...old, ...fresh].sort((a, b) => a.time - b.time);
+    while (Buffer.byteLength(JSON.stringify(all)) > 900_000) all = all.slice(50); // Firestore cho tối đa 1 MiB mỗi document
+    await writeDoc(`news-${day}`, all);
     added += fresh.length;
   }
   return added;
@@ -150,33 +152,39 @@ async function saveNews(items) {
 
 // ---------- chạy ----------
 const now = Date.now();
-const [schedules, news] = await Promise.all([
-  Promise.all([attempt('Lịch BLS', blsSchedule), attempt('Lịch Fed', fedSchedule), attempt('Dự báo tuần', weekForecast)]),
-  Promise.all(FEEDS.map((f) => attempt(`Tin ${f[0]}`, () => readFeed(f)))),
-]);
+const [blsDates, fedDates, week, news, macro] = await Promise.all([attempt('Lịch BLS', blsSchedule), attempt('Lịch Fed', fedSchedule), attempt('Lịch tuần', loadWeek), readNews(attempt), readMacro(attempt)]);
+const schedules = [blsDates, fedDates, weekForecast(week)];
+
 const calendar = (await readDoc('calendar')) ?? JSON.parse(fs.readFileSync(new URL('../public/events.json', import.meta.url), 'utf8'));
+calendar.events = calendar.events.filter((e) => e.type !== 'USD'); // các tin khác nằm ở week-*
 const since = Date.parse(calendar.events[0].time);
 calendar.events = mergeEvents(calendar.events, schedules.flat().filter((e) => Date.parse(e.time) >= since), now);
 await attempt('Kết quả tin', () => fillResults(calendar.events, now));
 calendar.updated = iso(now);
 await writeDoc('calendar', calendar);
+if (week.length) {
+  // Mọi tin của mọi nước trong tuần, tên doc là ngày đầu tuần.
+  const all = week.map(({ title, country, date, impact, forecast, previous }) => ({ time: iso(Date.parse(date)), country, title, impact, ...(forecast && { forecast }), ...(previous && { previous }) }));
+  await writeDoc(`week-${all.reduce((min, e) => (e.time < min ? e.time : min), all[0].time).slice(0, 10)}`, all);
+}
+if (macro.series.length) await writeDoc('macro', { updated: iso(now), ...macro });
 const upcoming = calendar.events.filter((e) => Date.parse(e.time) > now);
-console.log(`Lịch: ${calendar.events.length} tin, ${upcoming.length} sắp tới. Tin tức mới: ${await saveNews(news.flat())}. Lỗi: ${errors.join(', ') || 'không'}`);
-if (schedules.flat().length + news.flat().length === 0) process.exitCode = 1;
+console.log(`Lịch: ${calendar.events.length} tin, ${upcoming.length} sắp tới. Tuần này: ${week.length} tin. Vĩ mô: ${macro.series.length} số liệu. Tin tức mới: ${await saveNews(news)}/${news.length}. Lỗi: ${errors.join(', ') || 'không'}`);
+if (schedules.flat().length + news.length === 0) process.exitCode = 1;
 
-// Sắp tới giờ Fed: ở lại chờ rồi hỏi mỗi 2 giây, để kết quả vào app sau vài giây thay vì đợi lượt chạy sau.
-const fed = calendar.events.find((e) => e.type === 'FOMC' && !e.result && Date.parse(e.time) - now < 75 * 60e3 && now - Date.parse(e.time) < 30 * 60e3);
-if (fed) {
-  const start = Date.parse(fed.time), stop = start + 30 * 60e3;
-  console.log(`Chờ Fed công bố lúc ${fed.time}`);
+// Sắp tới giờ Fed hoặc ECB: ở lại chờ rồi hỏi mỗi 2 giây, để kết quả vào app sau vài giây thay vì đợi lượt chạy sau.
+const next = calendar.events.find((e) => ['FOMC', 'ECB'].includes(e.type) && !e.result && Date.parse(e.time) - now < 75 * 60e3 && now - Date.parse(e.time) < 30 * 60e3);
+if (next) {
+  const start = Date.parse(next.time), stop = start + 30 * 60e3;
+  console.log(`Chờ ${next.type} công bố lúc ${next.time}`);
   await new Promise((r) => setTimeout(r, Math.max(0, start - Date.now())));
-  while (!fed.result && Date.now() < stop) {
-    await fillFed(fed).catch((err) => console.error(err.message));
-    if (!fed.result) await new Promise((r) => setTimeout(r, 2000));
+  while (!next.result && Date.now() < stop) {
+    await fillDecision(next).catch((err) => console.error(err.message));
+    if (!next.result) await new Promise((r) => setTimeout(r, next.type === 'FOMC' ? 2000 : 5000));
   }
-  if (fed.result) {
+  if (next.result) {
     calendar.updated = iso(Date.now());
     await writeDoc('calendar', calendar);
-    console.log(`Fed: ${fed.result}`);
+    console.log(`${next.type}: ${next.result}`);
   }
 }
