@@ -44,7 +44,7 @@ onAuthStateChanged(auth, async (user) => {
     conv.pending?.controller.abort();
   }
   conversations = [];
-  skills = [];
+  setSkills([]);
   fresh = createConversation();
   store = user && openConversations(app, user.uid);
   skillStore = user && openSkills(app, user.uid);
@@ -62,7 +62,7 @@ onAuthStateChanged(auth, async (user) => {
   // Tín hiệu vàng vẫn được theo dõi khi đang xem BTC.
   updateMarket('XAUUSDT');
   if (symbol !== 'XAUUSDT') updateMarket(symbol);
-  skillStore.list().then((list) => { if (auth.currentUser === user) skills = list; }).catch(console.error);
+  skillStore.list().then((list) => { if (auth.currentUser === user) setSkills(list.sort((a, b) => a.name.localeCompare(b.name))); }).catch(console.error);
   show(fresh);
   $('list-note').textContent = 'Đang tải…';
   await refreshList();
@@ -385,9 +385,22 @@ function messageNode(conv, message) {
     copy.textContent = 'Đã chép';
     setTimeout(() => (copy.textContent = 'Sao chép'), 1500);
   });
+  if (message.steps?.length) turn.append(stepsNode(message.steps));
   actions.append(copy, button('quiet', message.role === 'user' ? 'Sửa ở nhánh mới' : 'Tách nhánh', () => fork(conv, message)));
   turn.append(body, actions);
   return turn;
+}
+
+/** Các bước bot đã làm, bấm để mở. */
+function stepsNode(steps, open = false) {
+  const box = element('details', 'steps');
+  box.open = open;
+  box.append(element('summary', '', `Bot đã làm ${steps.length} bước`), ...steps.map(({ title, lines }) => {
+    const step = element('div', 'step');
+    step.append(element('b', '', title), ...lines.map((line) => element('p', '', line)));
+    return step;
+  }));
+  return box;
 }
 
 let tail = null; // câu đang trả lời, hoặc lỗi kèm nút thử lại
@@ -397,7 +410,8 @@ function renderTail() {
   const { pending, messages, error } = current;
   $('send').textContent = pending ? 'Dừng' : 'Gửi';
   if (pending) {
-    tail = element('div', 'msg assistant');
+    tail = element('div', 'turn assistant live');
+    tail.append(element('div'), element('div', 'msg assistant'));
     updateTail();
   } else if (messages.at(-1)?.role === 'user') {
     const conv = current;
@@ -408,9 +422,10 @@ function renderTail() {
 }
 
 function updateTail() {
-  const { text, status: note } = current.pending;
-  tail.classList.toggle('pending', !text || !!note);
-  render(tail, note || text);
+  const { text, status: note, steps } = current.pending, [stepBox, body] = tail.children;
+  if (steps.length !== stepBox.childElementCount) stepBox.replaceChildren(...steps.map((s) => element('div', 'steps', `✓ ${s.title}`)));
+  body.classList.toggle('pending', !text || !!note);
+  render(body, note || text);
 }
 
 /** Thêm tin, hiện lên nếu đang mở chat đó, rồi lưu. */
@@ -440,7 +455,7 @@ async function save(conv) {
 /** Câu trả lời chạy theo từng chat, nên chuyển sang chat khác thì nó vẫn chạy tiếp và vẫn được lưu. */
 async function answer(conv) {
   if (conv.pending) return;
-  const mine = (conv.pending = { controller: new AbortController(), text: '', status: 'Đang trả lời…' });
+  const mine = (conv.pending = { controller: new AbortController(), text: '', status: 'Đang trả lời…', steps: [] });
   const { signal } = mine.controller, asked = conv.symbol ?? symbol;
   const update = (change) => {
     if (signal.aborted) return;
@@ -462,6 +477,7 @@ async function answer(conv) {
       key: claims.deepseekKey, symbol: asked, skills, messages: conv.messages, runTool: toolRunners[asked], signal,
       onText: (text) => update({ text, status: '' }),
       onStatus: (note) => update({ text: '', status: note }),
+      onStep: (step) => update({ steps: [...mine.steps, step] }),
     });
     if (signal.aborted) reply = mine.text;
   } catch (err) {
@@ -471,7 +487,7 @@ async function answer(conv) {
   }
   conv.pending = null;
   if (conv.deleted) return;
-  if (reply) append(conv, { role: 'assistant', content: reply });
+  if (reply) append(conv, { role: 'assistant', content: reply, ...(mine.steps.length && { steps: mine.steps }) });
   if (conv === current) renderTail();
   renderList();
 }
@@ -524,7 +540,10 @@ $('chat-form').addEventListener('submit', (e) => {
 });
 
 // ---------- ô nhập và menu / ----------
-const skillEditor = createSkillEditor({ getSkills: () => skills, getStore: () => skillStore, onChange: (list) => (skills = list) });
+const skillEditor = createSkillEditor({ getSkills: () => skills, getStore: () => skillStore, onChange: setSkills, onUse(skill) {
+  if ($('workspace').dataset.view === 'list') go('new'); // điện thoại đang ở danh sách
+  pick(skill);
+} });
 $('open-skills').addEventListener('click', () => skillEditor.open());
 
 function runCommand(name) {
@@ -532,6 +551,11 @@ function runCommand(name) {
   current.draft = '';
   if (name === 'new') go('new');
   if (name === 'skills') skillEditor.open();
+}
+
+function setSkills(list) {
+  skills = list;
+  $('open-skills').textContent = list.length ? `Skill (${list.length})` : 'Skill';
 }
 
 let options = [];

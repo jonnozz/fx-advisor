@@ -74,20 +74,36 @@
   </div>
 
   <dialog id="skills" aria-label="Quản lý skill">
-    <header>
-      <strong>Skill</strong>
-      <button id="skill-new" class="quiet" type="button">Thêm mới</button>
-      <label class="quiet file">Nhập file .md<input id="skill-import" type="file" accept=".md,.markdown,.txt" multiple></label>
-      <button id="skill-close" class="quiet" type="button">Đóng</button>
-    </header>
-    <div id="skill-list"></div>
-    <textarea id="skill-text" spellcheck="false" aria-label="Nội dung skill"></textarea>
-    <p id="skill-error" role="alert"></p>
-    <footer>
-      <button id="skill-save" type="button">Lưu</button>
-      <button id="skill-export" class="quiet" type="button">Tải file .md</button>
-      <button id="skill-delete" class="quiet" type="button">Xóa</button>
-    </footer>
+    <section id="skill-browse">
+      <header>
+        <strong id="skill-count"></strong>
+        <button id="skill-close" class="quiet" type="button">Đóng</button>
+      </header>
+      <p class="note">Skill là hướng dẫn viết sẵn cho bot. Gõ / trong ô chat để gọi.</p>
+      <div id="skill-list"></div>
+      <p id="skill-note" class="note" role="status"></p>
+      <footer>
+        <button id="skill-new" type="button">+ Thêm skill</button>
+        <label class="quiet file">Nhập file .md<input id="skill-import" type="file" accept=".md,.markdown,.txt" multiple></label>
+      </footer>
+    </section>
+    <form id="skill-form" novalidate hidden>
+      <header>
+        <strong id="skill-heading"></strong>
+        <button id="skill-sample" class="quiet" type="button">Điền mẫu</button>
+      </header>
+      <label>Tên <input id="skill-name" autocomplete="off" placeholder="Ví dụ: Kế hoạch ngày"><small id="skill-slug"></small></label>
+      <label>Dùng khi nào <input id="skill-description" autocomplete="off" placeholder="Ví dụ: khi tôi hỏi kế hoạch giao dịch hôm nay"></label>
+      <label class="check"><input id="skill-auto" type="checkbox"> Cho bot tự dùng khi câu hỏi khớp mô tả trên</label>
+      <label class="grow">Hướng dẫn cho bot <textarea id="skill-body" placeholder="Viết như đang dặn một người làm việc cho mình: làm gì, theo thứ tự nào, trả lời ra sao."></textarea></label>
+      <p id="skill-error" role="alert"></p>
+      <footer>
+        <button>Lưu</button>
+        <button id="skill-cancel" class="quiet" type="button">Hủy</button>
+        <button id="skill-export" class="quiet" type="button">Tải file .md</button>
+        <button id="skill-delete" class="quiet danger" type="button">Xóa</button>
+      </footer>
+    </form>
   </dialog>
   <script type="module" src="pwa.js"></script>
   <script type="module" src="app.js"></script>

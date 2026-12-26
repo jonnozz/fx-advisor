@@ -1,6 +1,7 @@
 // Gọi DeepSeek: lời dặn hệ thống, đọc stream và vòng lặp công cụ.
 import { toolsFor } from './market-tools.js';
 import { SYSTEMS } from './signals.js';
+import { describeStep } from './steps.js';
 
 const MODEL = 'deepseek-flash';
 const MAX_TOOL_ROUNDS = 8;
@@ -100,7 +101,7 @@ function readSkill(skills, args) {
 }
 
 /** Trả lời tin cuối trong messages. prompt là bản đầy đủ gửi cho bot khi tin gọi skill. */
-export async function askAdvisor({ key, symbol, skills, messages, runTool, signal, onText, onStatus }) {
+export async function askAdvisor({ key, symbol, skills, messages, runTool, signal, onText, onStatus, onStep }) {
   const auto = skills.filter((s) => s.auto);
   const tools = [...toolsFor(symbol), ...(auto.length ? [skillTool(auto)] : [])];
   const thread = [
@@ -118,6 +119,7 @@ export async function askAdvisor({ key, symbol, skills, messages, runTool, signa
       const { name, arguments: args } = call.function;
       onStatus(name === 'use_skill' ? 'Đang đọc skill…' : `Đang đọc dữ liệu ${symbol}…`);
       const content = name === 'use_skill' ? readSkill(auto, args) : await runTool(name, args);
+      onStep(describeStep(name, args, content, symbol));
       thread.push({ role: 'tool', tool_call_id: call.id, content });
     }
   }
