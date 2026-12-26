@@ -14,16 +14,16 @@ public/
       strategies/      mỗi chiến lược một file, index.js gom lại
 ```
 
-## Thêm một kênh, ví dụ TradingWithSam
+## Thêm một kênh
 
-1. Tạo `public/providers/tradingwithsam/index.js`:
+1. Tạo `public/providers/ten-kenh/index.js`:
 
 ```js
 import { defineProvider } from '../provider.js';
 
 export default defineProvider({
-  id: 'tradingwithsam',
-  name: 'TradingWithSam',
+  id: 'ten-kenh',
+  name: 'Tên kênh',
   url: 'https://www.youtube.com/@...',
   notes: new URL('./videos.json', import.meta.url).href,
   groups: { A: 'breakout' },
