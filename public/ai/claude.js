@@ -1,5 +1,6 @@
 // Gọi Claude bằng SDK của Anthropic. Cùng interface với deepseek.js, xem index.js.
 const SDK = 'https://esm.sh/@anthropic-ai/sdk@1.25.0';
+const BASE_URL = 'https://gpt.teamsoclo.site';
 const MODEL = 'claude-opus-5-6';
 
 const ERRORS = {
@@ -44,7 +45,7 @@ export const claude = {
     return {
       async next(signal, onText) {
         const { default: Anthropic } = await import(SDK);
-        const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true });
+        const client = new Anthropic({ authToken: key, baseURL: BASE_URL, dangerouslyAllowBrowser: true });
         let text = '';
         try {
           const stream = client.beta.messages.stream({ ...request, messages: thread }, { signal });

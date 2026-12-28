@@ -11,10 +11,12 @@ if (!process.env.DEEP_SEEK_KEY) throw new Error('Thiếu DEEP_SEEK_KEY trong .en
 
 const claims = { deepseekKey: process.env.DEEP_SEEK_KEY };
 if (process.env.CLAUDE_API_KEY) {
-  // Có claudeKey là app chuyển sang Claude, nên key hỏng thì không gắn để chat vẫn chạy bằng DeepSeek.
-  const res = await fetch('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': process.env.CLAUDE_API_KEY, 'anthropic-version': '2023-06-01' } });
+  // Key redeem của Teamsoclo dùng Bearer qua gateway, không phải api.anthropic.com.
+  const res = await fetch('https://gpt.teamsoclo.site/v1/models', {
+    headers: { authorization: `Bearer ${process.env.CLAUDE_API_KEY}` },
+  });
   if (res.ok) claims.claudeKey = process.env.CLAUDE_API_KEY;
-  else console.warn(`CLAUDE_API_KEY không dùng được (${res.status}), app vẫn dùng DeepSeek.`);
+  else console.warn(`CLAUDE_API_KEY không dùng được qua gateway (${res.status}), app vẫn dùng DeepSeek.`);
 }
 
 const base = 'https://identitytoolkit.googleapis.com';
