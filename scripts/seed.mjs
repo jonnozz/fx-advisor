@@ -1,4 +1,4 @@
-// Tạo (hoặc cập nhật) một account và gắn DeepSeek key vào custom claim của account đó.
+// Tạo (hoặc cập nhật) một account và gắn key của các AI vào custom claim của account đó.
 // Dùng: npm run seed -- <email> <password>
 import { api, projectId } from './google.mjs';
 
@@ -8,6 +8,14 @@ if (!email || !password) {
   process.exit(1);
 }
 if (!process.env.DEEP_SEEK_KEY) throw new Error('Thiếu DEEP_SEEK_KEY trong .env');
+
+const claims = { deepseekKey: process.env.DEEP_SEEK_KEY };
+if (process.env.CLAUDE_API_KEY) {
+  // Có claudeKey là app chuyển sang Claude, nên key hỏng thì không gắn để chat vẫn chạy bằng DeepSeek.
+  const res = await fetch('https://api.anthropic.com/v1/models', { headers: { 'x-api-key': process.env.CLAUDE_API_KEY, 'anthropic-version': '2023-06-01' } });
+  if (res.ok) claims.claudeKey = process.env.CLAUDE_API_KEY;
+  else console.warn(`CLAUDE_API_KEY không dùng được (${res.status}), app vẫn dùng DeepSeek.`);
+}
 
 const base = 'https://identitytoolkit.googleapis.com';
 try {
@@ -39,6 +47,6 @@ const localId =
 await api('POST', `${accounts}:update`, {
   localId,
   password,
-  customAttributes: JSON.stringify({ deepseekKey: process.env.DEEP_SEEK_KEY }),
+  customAttributes: JSON.stringify(claims),
 });
-console.log(`OK: ${email} (${localId})`);
+console.log(`OK: ${email} (${localId}), AI: ${claims.claudeKey ? 'Claude' : 'DeepSeek'}`);

@@ -1,5 +1,5 @@
 // Lưu hội thoại của từng tài khoản: users/{uid}/conversations/{id} và subcollection messages.
-// DeepSeek không giữ hội thoại, mỗi lần hỏi app phải gửi lại các tin trước.
+// AI không giữ hội thoại, mỗi lần hỏi app phải gửi lại các tin trước.
 import { collection, doc, getDocs, getFirestore, orderBy, query, updateDoc, writeBatch } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore-lite.js';
 
 export const SIGNALS_ID = 'signals'; // cuộc chat riêng chứa mọi tín hiệu app đã báo

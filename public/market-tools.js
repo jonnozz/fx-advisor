@@ -1,4 +1,4 @@
-// Công cụ để DeepSeek tự đọc dữ liệu đã lưu của mã đang chọn.
+// Công cụ để AI tự đọc dữ liệu đã lưu của mã đang chọn.
 import { loadEvents, loadMacro, loadNews, loadWeeks } from './events.js';
 import { INDICATOR_FIELDS, indicators } from './indicators.js';
 import { INTERVALS, binance } from './market.js';

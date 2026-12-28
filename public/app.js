@@ -1,6 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import { askAdvisor } from './advisor.js';
+import { pickAI } from './ai/index.js';
 import { SIGNALS_ID, addMessage, createConversation, openConversations, splitArchive } from './conversations.js';
 import { connectEvents, describeRelease, watchReleases } from './events.js';
 import { firebaseConfig } from './firebase-config.js';
@@ -485,9 +486,10 @@ async function answer(conv) {
   let reply = '';
   try {
     const { claims } = await auth.currentUser.getIdTokenResult();
-    if (!claims.deepseekKey) throw new Error('Tài khoản này chưa được cấp quyền chat.');
+    const ai = pickAI(claims);
+    if (!ai) throw new Error('Tài khoản này chưa được cấp quyền chat.');
     reply = await askAdvisor({
-      key: claims.deepseekKey, symbol: asked, skills, messages: conv.messages, runTool: toolRunners[asked], signal,
+      ai, key: claims[ai.claim], symbol: asked, skills, messages: conv.messages, runTool: toolRunners[asked], signal,
       onText: (text) => update({ text, status: '' }),
       onStatus: (note) => update({ text: '', status: note }),
       onStep: (step) => update({ steps: [...mine.steps, step] }),

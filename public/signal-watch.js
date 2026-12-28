@@ -86,7 +86,7 @@ export function watchSignals(market, { onSignal, onUpdate }) {
   }
   tick();
 
-  /** Bản tóm tắt cho DeepSeek. */
+  /** Bản tóm tắt cho AI. */
   async function report() {
     await refresh();
     return {
