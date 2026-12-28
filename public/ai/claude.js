@@ -1,7 +1,7 @@
 // Gọi Claude bằng SDK của Anthropic. Cùng interface với deepseek.js, xem index.js.
 const SDK = 'https://esm.sh/@anthropic-ai/sdk@1.25.0';
 const BASE_URL = 'https://gpt.teamsoclo.site';
-const MODEL = 'claude-opus-5-6';
+const MODEL = 'claude-sonnet-5-6';
 
 const ERRORS = {
   401: 'Claude key không hợp lệ.',
